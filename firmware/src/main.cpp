@@ -1,0 +1,383 @@
+// ESP32 Radio Server – Etappe 4b
+// Ziel: Das Logitech Squeezebox Radio findet diesen Server per UDP-Discovery,
+// baut eine SlimProto-TCP-Verbindung auf (HELO/Init/Heartbeat wie 3a) und
+// spielt Internetradio im Direkt-Streaming (das Radio holt den Stream
+// selbst; der ESP32 steuert nur, s. docs/STREAMING_ARCHITECTURE.md).
+// Senderauswahl aus dem Radio-Menue selbst (CometD/SlimBrowse), dazu
+// Weboberflaeche (GET /) und serielle SCPI-Diagnose (docs/SCPI_COMMANDS.md).
+// Die Senderdatenbank (Favoriten/MRU/aktueller Sender) persistiert in NVS.
+#include <Arduino.h>
+#include <Preferences.h>
+#include <WiFi.h>
+
+#include <cstring>
+#include <string>
+
+#include "Config.h"
+#include "DiscoveryServer.h"
+#include "HttpServer.h"
+#include "Logger.h"
+#include "ScpiCommands.h"
+#include "Secrets.h"
+#include "SlimProtoServer.h"
+#include "StationStore.h"
+#include "WifiManager.h"
+
+// loopTask-Stack auf 32 KB (Arduino-Standard: 8 KB). Der 3d-Resolver-
+// Aufrufpfad im HTTP-/SCPI-Kontext (Play aus dem Radio-Menue) sprengte
+// den 8-KB-Stack (Stack-Canary-Panic, 2026-12-13, Backtrace:
+// ResolverSession::begin -> canonicalKey -> std::string); der
+// TLS-Handshake im HTTPS-Fetch sprengte auch 16 KB (Double exception
+// im PSA-Crypto-Pfad, H3-Hardwaretest 2026-12-13). Siehe
+// docs/MEMORY_USAGE.md.
+SET_LOOP_TASK_STACK_SIZE(32 * 1024);
+
+namespace {
+
+WifiManager wifi;
+DiscoveryServer discoveryServer;
+SlimProtoServer slimprotoServer;
+HttpServer httpServer;
+stationstore::StationStore stationStore;  // Etappe 3c: Senderdatenbank
+
+// --- Persistenz der Senderdatenbank in NVS (Etappe 3c, D-031) ---
+// Der reine Serialisierungs-Text wird in 900-Zeichen-Stuecke geteilt und
+// als nchunks + c0..cN gespeichert (NVS-Einzelwerte sind klein begrenzt).
+constexpr size_t kNvsChunkBytes = 900;
+
+bool loadStationsFromNvs() {
+    Preferences prefs;
+    if (!prefs.begin("stations", true)) return false;
+    const uint32_t chunks = prefs.getUInt("nchunks", 0);
+    if (chunks == 0 || chunks > 64) {
+        prefs.end();
+        return false;
+    }
+    std::string text;
+    for (uint32_t i = 0; i < chunks; ++i) {
+        char key[8];
+        std::snprintf(key, sizeof(key), "c%u", static_cast<unsigned>(i));
+        const String part = prefs.getString(key, "");
+        text += part.c_str();
+    }
+    prefs.end();
+    return stationStore.deserialize(text.c_str(), text.size());
+}
+
+void saveStationsToNvs() {
+    const std::string text = stationStore.serialize();
+    Preferences prefs;
+    if (!prefs.begin("stations", false)) {
+        LOGW("SYSTEM", "NVS-Speichern der Senderdatenbank fehlgeschlagen");
+        return;
+    }
+    prefs.clear();
+    const size_t chunks = (text.size() + kNvsChunkBytes - 1) / kNvsChunkBytes;
+    prefs.putUInt("nchunks", static_cast<uint32_t>(chunks));
+    for (size_t i = 0; i < chunks; ++i) {
+        char key[8];
+        std::snprintf(key, sizeof(key), "c%u", static_cast<unsigned>(i));
+        prefs.putString(key, text.substr(i * kNvsChunkBytes, kNvsChunkBytes)
+                                 .c_str());
+    }
+    prefs.end();
+    stationStore.clearDirty();
+    LOGI("SYSTEM", "Senderdatenbank in NVS gespeichert (%u Bytes)",
+         static_cast<unsigned>(text.size()));
+}
+
+void maybeSaveStations() {
+    if (stationStore.dirty()) saveStationsToNvs();
+}
+
+enum class AppState : uint8_t {
+    kBoot = 0,
+    kWifiConnecting,
+    kWifiConnected,
+    kServerReady,
+    kDiscoveryReceived,
+    kClientConnected,
+    kHeloReceived,
+    kClientInitialized,
+    kClientDisconnected,
+};
+
+const char* stateName(AppState s) {
+    switch (s) {
+        case AppState::kBoot: return "BOOT";
+        case AppState::kWifiConnecting: return "WIFI_CONNECTING";
+        case AppState::kWifiConnected: return "WIFI_CONNECTED";
+        case AppState::kServerReady: return "SERVER_READY";
+        case AppState::kDiscoveryReceived: return "DISCOVERY_RECEIVED";
+        case AppState::kClientConnected: return "CLIENT_CONNECTED";
+        case AppState::kHeloReceived: return "HELO_RECEIVED";
+        case AppState::kClientInitialized: return "CLIENT_INITIALIZED";
+        case AppState::kClientDisconnected: return "CLIENT_DISCONNECTED";
+    }
+    return "?";
+}
+
+AppState currentState_ = AppState::kBoot;
+uint32_t lastStatusLogMs_ = 0;
+bool wasClientConnected_ = false;
+
+// Serielle SCPI-Diagnose (Etappe 3b): begrenzte Zeilenlaenge, Antworten
+// als Klartextzeilen auf derselben Serial-Schnittstelle wie die Logs.
+ScpiHandler scpiHandler;
+char scpiLine_[config::kScpiLineCap] = {0};
+size_t scpiLen_ = 0;
+bool scpiOverflow_ = false;
+
+rb::RadioBrowserClient& radioBrowser() {
+    return rb::deviceClient([] { slimprotoServer.releaseTlsBuffers(); });
+}
+
+ScpiStatus buildScpiStatus() {
+    ScpiStatus st;
+    st.browser = &radioBrowser();
+    const PlayerSession& session = slimprotoServer.session();
+    st.playback = &slimprotoServer.playback();
+    st.stations = &stationStore;
+    st.playerConnected = session.initialized();
+    st.volume = session.volume();
+    const String ipStr = wifi.connected() ? wifi.ip().toString() : "0.0.0.0";
+    std::strncpy(st.ip, ipStr.c_str(), sizeof(st.ip) - 1);
+    st.rssiDbm = wifi.rssi();
+    st.heapFree = ESP.getFreeHeap();
+    st.heapMinFree = ESP.getMinFreeHeap();
+    st.heapMaxBlock = ESP.getMaxAllocHeap();
+    st.uptimeSeconds = millis() / 1000;
+    st.firmwareVersion = config::kFirmwareVersion;
+    st.deviceName = config::kServerName;
+    return st;
+}
+
+void executeScpiAction(const ScpiResult& result) {
+    switch (result.action) {
+        case ScpiAction::kBrowserPlay:
+            slimprotoServer.playBrowserStation(radioBrowser().page().rows[result.browserIndex]);
+            break;
+        case ScpiAction::kPlay:
+            slimprotoServer.play();
+            break;
+        case ScpiAction::kStop:
+            slimprotoServer.stopPlayback();
+            break;
+        case ScpiAction::kSetVolume:
+            slimprotoServer.setVolume(result.volume);
+            break;
+        case ScpiAction::kSetUrl:
+            if (slimprotoServer.configureStation(
+                    nullptr, result.actionUrl, 0,
+                    slimprotoServer.playback().station().bitrateKbps)) {
+                char customId[stationstore::kMaxId] = {0};
+                if (stationStore.upsertCustom(nullptr, result.actionUrl, 0, 0,
+                                              customId, sizeof(customId))) {
+                    stationStore.setCurrent(customId);
+                }
+            }
+            break;
+        case ScpiAction::kSelectStation:
+            slimprotoServer.selectStation(result.stationId);
+            break;
+        case ScpiAction::kFavAdd:
+            stationStore.setFavorite(result.stationId, true);
+            break;
+        case ScpiAction::kFavDel:
+            stationStore.setFavorite(result.stationId, false);
+            break;
+        case ScpiAction::kSetMode:
+            slimprotoServer.setStreamMode(result.streamMode);
+            break;
+        case ScpiAction::kReset:
+            delay(50);  // Antwort wurde bereits ausgegeben
+            ESP.restart();
+            break;
+        case ScpiAction::kNone:
+            break;
+    }
+}
+
+void pollScpi() {
+    while (Serial.available() > 0) {
+        const char c = static_cast<char>(Serial.read());
+        if (c == '\n' || c == '\r') {
+            if (scpiOverflow_) {
+                Serial.println("-101,\"Line too long\"");
+                scpiOverflow_ = false;
+                scpiLen_ = 0;
+                continue;
+            }
+            if (scpiLen_ == 0) continue;  // Leerzeile / CRLF-Rest
+            scpiLine_[scpiLen_] = '\0';
+            const ScpiStatus status = buildScpiStatus();
+            ScpiResult result;
+            scpiHandler.handle(scpiLine_, status, result);
+            if (result.response[0] != '\0') Serial.println(result.response);
+            executeScpiAction(result);
+            scpiLen_ = 0;
+            continue;
+        }
+        if (scpiLen_ + 1 < sizeof(scpiLine_)) {
+            scpiLine_[scpiLen_++] = c;
+        } else {
+            scpiOverflow_ = true;  // bis zum Zeilenende verwerfen
+        }
+    }
+}
+
+AppState computeState(uint32_t nowMs) {
+    if (!wifi.connected()) {
+        return wifi.everConnected() ? AppState::kWifiConnecting
+                                     : AppState::kBoot;
+    }
+    const PlayerSession& session = slimprotoServer.session();
+    if (session.initialized()) return AppState::kClientInitialized;
+    if (session.state() == PlayerState::kHeloReceived) {
+        return AppState::kHeloReceived;
+    }
+    if (slimprotoServer.clientConnected()) {
+        return AppState::kClientConnected;
+    }
+    if (session.state() == PlayerState::kDisconnected && wasClientConnected_) {
+        return AppState::kClientDisconnected;
+    }
+    if (discoveryServer.hasRequest() && nowMs - discoveryServer.lastRequestMs() < 3000) {
+        return AppState::kDiscoveryReceived;
+    }
+    if (!wifi.everConnected()) return AppState::kWifiConnecting;
+    return AppState::kServerReady;
+}
+
+void updateState(uint32_t nowMs) {
+    if (slimprotoServer.clientConnected()) wasClientConnected_ = true;
+    const AppState next = computeState(nowMs);
+    if (next != currentState_) {
+        LOGI("SYSTEM", "State %s -> %s", stateName(currentState_),
+             stateName(next));
+        currentState_ = next;
+        if (next == AppState::kClientDisconnected) wasClientConnected_ = false;
+    }
+}
+
+void periodicStatusLog(uint32_t nowMs) {
+    if (nowMs - lastStatusLogMs_ < 5000) return;
+    lastStatusLogMs_ = nowMs;
+    const bool conn = wifi.connected();
+    LOGI("SYSTEM",
+         "Free heap: %u bytes, min: %u bytes | WLAN %s RSSI %d dBm IP %s",
+         static_cast<unsigned>(ESP.getFreeHeap()),
+         static_cast<unsigned>(ESP.getMinFreeHeap()),
+         conn ? "connected" : "down",
+         static_cast<int>(wifi.rssi()),
+         conn ? wifi.ip().toString().c_str() : "-");
+    LOGI("SYSTEM",
+         "Discovery requests: %u | SlimProto RX/TX frames: %u/%u, "
+         "disconnects: %u | HTTP requests: %u",
+         static_cast<unsigned>(discoveryServer.requestCount()),
+         static_cast<unsigned>(slimprotoServer.session().framesReceived()),
+         static_cast<unsigned>(slimprotoServer.session().framesSent()),
+         static_cast<unsigned>(slimprotoServer.session().disconnects()),
+         static_cast<unsigned>(httpServer.requestCount()));
+    LOGI("SYSTEM", "Playback: %s | Titel: %s | Fehler: %s",
+         slimprotoServer.playback().stateName(),
+         slimprotoServer.playback().metaTitle()[0] != '\0'
+             ? slimprotoServer.playback().metaTitle()
+             : "-",
+         slimprotoServer.playback().lastError()[0] != '\0'
+             ? slimprotoServer.playback().lastError()
+             : "-");
+}
+
+// 6 MAC-Bytes aus der WiFi-MAC-Zeichenkette ("aa:bb:...") lesen.
+bool readOwnMac(uint8_t mac[6]) {
+    const String s = WiFi.macAddress();
+    if (s.length() < 17) return false;
+    static const char* kHex = "0123456789abcdef";
+    auto hexVal = [](char c) -> int {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        return -1;
+    };
+    (void)kHex;
+    for (size_t i = 0; i < 6; ++i) {
+        const int hi = hexVal(s[i * 3]);
+        const int lo = hexVal(s[i * 3 + 1]);
+        if (hi < 0 || lo < 0) return false;
+        mac[i] = static_cast<uint8_t>((hi << 4) | lo);
+    }
+    return true;
+}
+
+}  // namespace
+
+void setup() {
+    Logger::begin(config::kSerialBaud,
+                  static_cast<LogLevel>(config::kDefaultLogLevel));
+    LOGI("BOOT", "ESP32 Radio Server");
+    LOGI("BOOT", "Firmware %s (Etappe 3d)", config::kFirmwareVersion);
+#if defined(ARDUINO_ARCH_ESP32)
+    LOGI("BOOT", "Chip: %s, Cores: %u, Flash: %u bytes (SDK %s)",
+         ESP.getChipModel(),
+         static_cast<unsigned>(ESP.getChipCores()),
+         static_cast<unsigned>(ESP.getFlashChipSize()), ESP.getSdkVersion());
+#endif
+    Logger::heapInfo("SYSTEM");
+    LOGI("BOOT", "loopTask Stack: %u Bytes",
+         static_cast<unsigned>(getArduinoLoopTaskStackSize()));
+
+    wifi.begin(secrets::kWifiSsid, secrets::kWifiPassword);
+
+    uint8_t mac[6] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x01};
+    if (readOwnMac(mac)) {
+        char macStr[18];
+        formatMac(mac, macStr);
+        LOGI("SYSTEM", "Eigene MAC (nur lokal): %s", macStr);
+    }
+    char serverUuid[37];
+    discovery::formatServerUuid(mac, serverUuid);
+
+    char jsonPort[8];
+    std::snprintf(jsonPort, sizeof(jsonPort), "%u",
+                  static_cast<unsigned>(config::kHttpPort));
+
+    discoveryServer.begin(config::kDiscoveryPort, config::kServerName, jsonPort,
+                    config::kRadioCompatibleVersion, serverUuid);
+    // Senderdatenbank aus NVS laden (Fallback: eingebaute Liste).
+    if (loadStationsFromNvs()) {
+        LOGI("SYSTEM", "Senderdatenbank aus NVS geladen: %u Sender, %u Favoriten",
+             static_cast<unsigned>(stationStore.count()),
+             static_cast<unsigned>(stationStore.favoriteCount()));
+    } else {
+        LOGI("SYSTEM", "Keine Senderdatenbank in NVS (Defaults: %u Sender)",
+             static_cast<unsigned>(stationStore.count()));
+    }
+    slimprotoServer.setStationStore(&stationStore);
+    slimprotoServer.begin(config::kSlimProtoPort);
+    httpServer.setSession(&slimprotoServer.session());
+    httpServer.setSlimProto(&slimprotoServer);
+    httpServer.setBrowser(&radioBrowser());
+    httpServer.begin(config::kHttpPort);
+
+    LOGI("SYSTEM", "Server ready: name='%s' version=%s uuid=%s",
+         config::kServerName, config::kRadioCompatibleVersion, serverUuid);
+    currentState_ = AppState::kWifiConnecting;
+    LOGI("SYSTEM", "State BOOT -> WIFI_CONNECTING");
+    lastStatusLogMs_ = millis();
+}
+
+void loop() {
+    wifi.poll();
+    discoveryServer.poll();
+    slimprotoServer.poll();
+    httpServer.poll();
+    pollScpi();
+    maybeSaveStations();  // Aenderungen an Favoriten/MRU/Sendern persistieren
+
+    const uint32_t nowMs = millis();
+    updateState(nowMs);
+    periodicStatusLog(nowMs);
+
+    delay(5);  // Luft fuer WiFi-/TCP-Tasks, Hausschleife bleibt reaktiv
+}

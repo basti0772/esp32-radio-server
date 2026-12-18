@@ -1,0 +1,58 @@
+# --- Betriebssystem ---
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# --- Editoren ---
+.vscode/
+.idea/
+*.swp
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Arduino / ESP32 ---
+.pio/
+.pioenvs/
+.piolibdeps/
+build/
+*.bin
+*.elf
+*.map
+
+# --- Netzwerk-Mitschnitte (können MACs/IPs enthalten) ---
+captures/**/*.pcap
+captures/**/*.pcapng
+captures/**/*.cap
+captures/**/*.log
+captures/**/*.md
+captures/**/*.json
+captures/**/*.py
+captures/**/*.txt
+captures/.capture_state.json
+captures/raw/
+captures/lms-check-*/
+
+# --- generierte Testartefakte ---
+tests/_generated/
+
+# --- Secrets und lokale Konfiguration ---
+.env
+.env.*
+secrets/
+*.key
+*.pem
+config.local.*
+firmware/include/Secrets.h
+
+# --- Logs und temporäre Dateien ---
+*.log
+tmp/
+temp/

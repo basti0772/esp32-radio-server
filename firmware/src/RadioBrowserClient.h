@@ -1,0 +1,54 @@
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+namespace rb {
+constexpr unsigned kMaxPage = 10;
+struct Options {
+    unsigned limit = 10;
+    uint32_t offset = 0;
+    uint32_t connectMs = 4500;
+    uint32_t readMs = 6000;
+};
+
+struct Station {
+    char name[96], country[3], codec[16], url[320];
+    bool hls;
+};
+struct Page {
+    Station rows[kMaxPage];
+    unsigned count;
+};
+
+// Ein Transport liefert die rohe HTTP-Antwort. EOF = -1, Fehler < -1.
+struct Transport {
+    virtual const char* open(const char* host, const char* request,
+                             const Options& options) = 0;
+    virtual int readByte() = 0;
+    virtual void close() = 0;
+};
+
+class RadioBrowserClient {
+ public:
+    RadioBrowserClient(Transport& io, Options options = {}, unsigned seed = 0)
+        : io_(io), options_(options), mirror_(seed % 2) {}
+    // cmd in Grossbuchstaben. nullptr bedeutet Erfolg. Ziel mindestens 1600 B.
+    const char* command(const char* cmd, const char* arg, char (&out)[1600],
+                        bool busy = false);
+    const Page& page() const { return page_; }
+    uint32_t offset() const { return offset_; }
+    unsigned limit() const { return options_.limit; }
+    uint32_t revision() const { return revision_; }
+ private:
+    Transport& io_;
+    Options options_;
+    unsigned mirror_;
+    Page page_{};
+    uint32_t offset_ = 0;
+    uint32_t revision_ = 0;
+    char filter_[320]{};
+};
+#ifdef ARDUINO
+RadioBrowserClient& deviceClient(void (*prepareTls)());
+#endif
+}  // namespace rb

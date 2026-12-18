@@ -1,0 +1,88 @@
+# Logitech Radio MiniServer
+> GitHub-Ausgabe des lokalen Stands 2a027d0 (4b). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
+
+Ein eigenes, minimales Server-Projekt für das **Logitech Squeezebox Radio**
+und dessen baugleiches Schwestermodell **UE Smart Radio**.
+
+Ziel ist ein kleiner, lokal betriebener Server, der das Radio ohne
+Logitech-/Lyrion-Cloud nutzbar macht: Discovery, SlimProto, Internetradio-
+Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
+
+> **Stand 4b** · [Projektstatus](PROJECT_STATUS.md) und
+> [serielle Radio-Browser-Suche](docs/SCPI_COMMANDS.md#radio-browser).
+> Die Web-Bedienseite ist im aktuellen Build deaktiviert
+> (`kWebUiEnabled = false`). Das Radiomenü und SCPI bleiben verfügbar.
+> Für den normalen Betrieb bleibt die lokale Senderliste unabhängig von
+> der API. Der [Testbericht](docs/TEST_REPORT.md) trennt Softwaretests
+> von den bisherigen Hardwareläufen mit der originalen Radio-Firmware.
+
+## Ausgangslage
+
+- Gerät: Logitech Squeezebox Radio (2009), Firmwarestand 7.7.3 r16676.
+  Das UE Smart Radio ist ein Rebranding desselben Geräts.
+- Das Radio ist ein SqueezePlay-/Jive-Gerät auf Linux-Basis und spricht
+  SlimProto (TCP/UDP 3483) sowie HTTP/JSON-RPC/CometD (Port 9000).
+- Das Gerät soll **unverändert** bleiben: keine Firmwareänderung, kein
+  Factory-Reset, keine Patches.
+
+## Projektstruktur
+
+```
+.
+├── AGENTS.md          Verbindliche Arbeitsregeln
+├── README.md          Diese Datei
+├── ROADMAP.md         Etappen 1–8 mit Akzeptanzkriterien
+├── PROJECT_STATUS.md  Aktuelle Übergabe, Teststand und nächste Schritte
+├── STATUS.md          Stand und Verlauf der Geräteprüfungen
+├── CHANGELOG.md       Änderungsprotokoll
+├── DECISIONS.md       Architektur- und Technologieentscheidungen
+├── docs/
+│   ├── PROTOCOL.md    Dokumentiertes Protokollwissen
+│   ├── RESEARCH.md    Rechercheergebnisse und Quellen
+│   ├── TESTPLAN.md    Testplan (ab Etappe 2)
+│   ├── NETWORK_SETUP.md  Netzaufbau für den Radio-Test
+│   ├── TOOLS.md       Bedienung der Analysewerkzeuge
+│   ├── TEST_REPORT.md Testergebnisse Etappe 2a
+│   └── FIRST_HARDWARE_CONNECTION.md  Erster Radio-Anschluss
+├── tools/             Analysewerkzeuge (Python, Standardbibliothek)
+├── server/            (Python-Server aus der 3er-Planung; durch 3a/3b ersetzt)
+├── firmware/          ESP32-Firmware (Arduino-ESP32/C++)
+├── tests/             Automatisierte Tests und synthetische Fixtures
+└── captures/          Netzwerk-Mitschnitte (nicht versioniert)
+```
+
+## Geplanter Technologiepfad
+
+| Etappe | Inhalt | Technologie |
+|--------|--------|-------------|
+| 1 | Initialisierung und Recherche | – |
+| 2a | Testumgebung vorbereiten (ohne Hardware) | Python, Wireshark/pcap |
+| 2b | Mitschnitt und Vergleich mit Lyrion Music Server | Wireshark/pcap |
+| 02c | Direkt-Streaming-Analyse | LMS-Mitschnitte |
+| 3a–3d | Server, Wiedergabe, Favoriten, Menüs, HTTPS-Proxy | Arduino/ESP32 |
+| 4a | Radio Browser per SCPI | Arduino/ESP32 |
+| 4b | Internetradio → Radio Browser → Liste → Sender auswählen | Arduino/ESP32 |
+| 8 | Web-UI, WLAN, Persistenz, OTA | ESP32 + Web |
+
+## Dokumentation lesen
+
+1. `AGENTS.md` – Regeln und Grenzen.
+2. `STATUS.md` – was ist erledigt, was blockiert.
+3. `ROADMAP.md` – was als Nächstes ansteht.
+4. `docs/RESEARCH.md` und `docs/PROTOCOL.md` – technische Grundlagen.
+5. `docs/TOOLS.md` – Analysewerkzeuge und ihre Grenzen.
+6. `docs/TEST_REPORT.md` – was in Etappe 2a geprüft wurde.
+7. `DECISIONS.md` – warum bestimmte Wege gewählt wurden.
+
+## Rechtliches und Lizenzen
+
+Dieses Projekt ist eine unabhängige Neuimplementierung. Es werden keine
+Logitech- oder Lyrion-Binaries weiterverbreitet. Referenzierte
+Open-Source-Projekte stehen unter GPL-2.0, GPL-3.0, Apache-2.0 oder MIT;
+die jeweilige Lizenz ist in `docs/RESEARCH.md` aufgeführt.
+
+Dieses Projekt wird ohne Lizenz veröffentlicht. Alle Rechte vorbehalten.
+Keine Weiterverbreitung ohne Rückfrage. Siehe D-006.
+
+„Logitech“, „Squeezebox“ und „UE“ sind Marken der jeweiligen Inhaber. Dieses
+Projekt steht in keiner Verbindung zu Logitech oder der Lyrion-Community.

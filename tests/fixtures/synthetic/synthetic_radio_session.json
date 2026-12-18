@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "warning": "SYNTHETISCHE TESTDATEN – kein Nachweis für das Verhalten eines echten Logitech-/UE-Radios.",
+  "scenario": "DHCP, DNS, HTTP, TLS, TCP-Fehler, UDP-Discovery",
+  "packet_count": 54,
+  "first_timestamp": 1768478400.0,
+  "last_timestamp": 1768478404.65,
+  "address_ranges": [
+    "192.0.2.0/24 (TEST-NET-1)",
+    "198.51.100.0/24 (TEST-NET-2)",
+    "203.0.113.0/24 (TEST-NET-3)"
+  ],
+  "generated_by": "tools/radio_tools/synthetic.py"
+}

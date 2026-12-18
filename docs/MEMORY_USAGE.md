@@ -1,0 +1,165 @@
+# MEMORY_USAGE – Speicher- und Ressourcenwerte (Etappen 3a–4a)
+
+Stand: 2026-12-15. 3a–3c-Werte *bestätigt* durch Compile-Ausgaben bzw.
+Hardware-Messungen; 3d-Compilewerte *bestätigt* (Compile
+2026-12-13/14); 3d-Laufzeit-Heaps aus der laufenden Hardwarematrix
+(§12 TEST_REPORT), Belege in lokalen Serien-Logs
+(`%TEMP%\opencode\serial_3d_*.log`, nicht im Repo).
+Board: NodeMCU ESP32 (ESP32-WROOM-32, 4 MB Flash,
+520 KB SRAM, **keine PSRAM**, Arduino-ESP32-Core 4.0.0).
+
+## 1. Flash / statischer RAM (Compile)
+
+| Stand | Programm (Sketch) | Globale Variablen |
+|-------|-------------------|-------------------|
+| 3a (2026-12-11) | 1.010.657 Bytes (77 % von 1.310.720) | 64.600 Bytes (19 % von 327.680) |
+| 3b (2026-12-12) | **1.039.709 Bytes (79 %)** | **69.248 Bytes (21 %)** |
+| 3c (2026-12-12) | **1.066.281 Bytes (81 %)** | **84.360 Bytes (25 %)** |
+| 3d (2026-12-13) | **1.289.483 Bytes (98 %)** | **101.156 Bytes (30 %)** |
+| 3d nach 16-KB-loopTask-Stack-Fix (2026-12-13) | **1.289.411 Bytes (98 %)** | **101.156 Bytes (30 %)** |
+| 3d Vergleichsbuild (2026-12-17) | 1.283.307 B (97 %) | 101.164 B (30 %) |
+| 4a Radio Browser (2026-12-17) | 1.290.967 B (98 %) | 106.300 B (32 %) |
+
+Der 3d-Flash-Zuwachs (~215 KB gegenüber 3c) umfasst das TLS-
+Subsystem (`WiFiClientSecure`, mbedTLS, Mozilla-CA-Bundle) sowie
+Resolver/Proxy/ICY; die verbleibende Reserve zur 1,4-MB-Partition
+(1.310.720 Bytes) beträgt nur noch **21.237 Bytes**. Globale
+Variablen wachsen nur um ~17 KB, weil Proxy-Objekt und Ring-
+speicher bewusst auf dem **Heap** liegen (s. §4; statisches DRAM
+war nach der Integration um ~24,7 KB über seinem Segmentlimit,
+D-045). Jede weitere Feature-Erweiterung muss Partitions- und
+DRAM-Grenzen vorab prüfen (keine PSRAM-Annahme).
+
+Der 3c-Zuwachs der globalen Variablen (~15 KB) ist die globale
+`StationStore`-Instanz (max. 24 Sender à ~620 Byte plus MRU); der
+Programm-Zuwachs umfasst Menü-/SCPI-/Web-Erweiterungen und das
+NVS-Glue. Heap-Laufzeitwerte der 3c-Firmware liegen erst nach dem
+Hardwaretest vor (offen, §11 TEST_REPORT).
+
+## 2. Heap zur Laufzeit (Hardwaretest 3b, `SYST:HEAP?`)
+
+| Zeitpunkt | Frei | Min. frei | Größter freier Block |
+|-----------|------|-----------|----------------------|
+| Nach Boot/WLAN (vor Player) | 214.196 Byte | 210.864 Byte | 110.580 Byte |
+| Player verbunden, vor Play | 198.064 Byte | 179.452 Byte | 110.580 Byte |
+| Während Wiedergabe (15-min-Aufzeichnung) | 198.292 Byte | 179.452 Byte (konstant) | 110.580 Byte |
+| Nach SCPI-Stop (Funktionstests) | 181.884 Byte | 163.596 Byte | 110.580 Byte |
+| Nach vielen Web-UI-Aufrufen (Tiefststand seit Boot) | 172.552 Byte | 146.328 Byte | 110.580 Byte |
+
+„Min. frei“ ist der Tiefststand seit dem Boot (monoton fallend); der
+freie Heap selbst schwankt mit den Sitzungen (z. B. 209.424 Byte in
+einer späteren Messung). Die weitere Absenkung des Tiefststands
+entsteht durch die transienten Allokationen beim Bau der Web-UI-Seite
+(`WebPage`) über viele Aufrufe hinweg, nicht durch die Wiedergabe;
+Reserve bleibt > 140 KB, größter Block unverändert 110.580 Byte.
+
+Die Wiedergabe selbst (Direkt-Streaming) belegt keinen nennenswerten
+Heap: Der ESP32 hält nur Steuerdaten; Audiodaten fließen direkt vom
+Stationsserver zum Radio. Der Abfall zwischen Boot und Player-
+Verbindung entsteht durch die SlimProto-/CometD-Sitzungen (3a-Stand),
+nicht durch die Wiedergabe.
+
+## 3. Begrenzte Puffer der Etappe 3b
+
+| Puffer | Größe | Zweck |
+|--------|-------|-------|
+| `SlimProtoServer::txBuf_` | 1024 Byte | größtes Sende-Frame (`strm s` = 24 + Request < 768) |
+| `requestBuf_` / `startPayload_` | 768 / 24+768 Byte | HTTP-Request bzw. `strm-s`-Nutzlast |
+| `StreamUrl`-Felder | Host 128, Pfad 256, URL 512, Request 768 | URL-Zerlegung/-Bau ohne dynamische Strings |
+| SCPI-Zeile (`main.cpp`) | 256 Byte | begrenzte Eingabelänge |
+| Parser (3a) | 8192 Byte Gesamtspeicher | SlimProto-Framing |
+
+Die Weboberfläche (`WebPage`) baut die Seite einmalig als
+`std::string` pro Request (typ. wenige KB, transient); es gibt keine
+externen JS/CSS-Ressourcen und keine wiederkehrenden Allokationen im
+Wiedergabepfad. DNS (`WiFi.hostByName`) blockiert kurz (typ. < 1 s im
+Heim-WLAN), während keine Wiedergabe läuft bzw. einmalig beim Start;
+der 5-s-Heartbeat und der Watchdog bleiben davon unberührt
+(Hardwaretest 3b, s. `docs/TEST_REPORT.md` §10).
+
+## 4. Etappe 3d: Heap-Allokationen und Laufzeitmessung (Hardwarematrix läuft)
+
+Alle 3d-Großpuffer werden fest dimensioniert alloziert und nie
+wachsend - Allokationsfehler lassen den Direktpfad funktionsfähig
+(Proxy dann unverfügbar, Fehler 1014). Playlist- und Ringpuffer
+werden seit den Hardware-Fixes D-046/D-047 vor TLS-Hops gezielt
+freigegeben und nach dem Handshake lazy neu alloziert (s. Tabelle):
+
+| Allokation | Größe | Zeitpunkt |
+|---|---|---|
+| `StreamProxy`-Objekt (Clients, Kopf-/IO-Puffer, Filter) | festes Objekt (Header/Kopf 2×2 KB, IO 4×1 KB, Pending 2 KB u. a.) | `SlimProtoServer::begin()` |
+| Ringpuffer-Speicher | `config::kProxyBufferBytes` (4096/8192/16384/32768; Default 16384, Fallback absteigend) | lazy in der Proxy-Session nach Upstream-Connect; vor TLS-Auflösung freigegeben (`releaseRingStorage()`, D-047) |
+| Resolver-Kopfpuffer `fetchHead_` | 2048 Byte | `SlimProtoServer::begin()` |
+| Playlistpuffer `playlistBuf_` | 8193 Byte | `SlimProtoServer::begin()`; vor TLS-Hops freigegeben, nach dem Handshake bei Playlists neu alloziert (D-047) |
+| TLS-Heap-Reserve (temporär) | 16.384–65.536 Byte, feine 4-KB-Stufen | nur kurz zwischen Resolver-Hops des TLS-Fetches, nie ab Boot/dauerhaft (D-046) |
+
+### 4.1 Laufzeitwerte aus der Hardwarematrix (2026-12-14/15, *bestätigt* aus Logs)
+
+Gemessen wird mit zwei verschiedenen Blickwinkeln, die nicht
+vermischt werden dürfen:
+
+- `ESP.getFreeHeap()` / `ESP.getMaxAllocHeap()` (`MALLOC_CAP_INTERNAL`)
+  melden laufend ~106–116 KB frei und einen größten internen Block
+  von 53.236 Byte. Dieser Block ist für `malloc` **nicht** nutzbar.
+- `tlsreserve::logHeap()` (`MALLOC_CAP_DEFAULT`) meldet den für
+  `malloc`/mbedTLS maßgeblichen Wert: zusammenhängender Block
+  typisch 36.852–53.236 Byte je nach Phase; nach einer
+  Proxy-Session 42.996 Byte (SomaFM-HTTPS-Test).
+
+| Phase | Freier Heap (INTERNAL) | Min. frei | Größter DEFAULT-Block | Beleg |
+|---|---|---|---|---|
+| Boot + WLAN + Radio verbunden (Leerlauf) | 110.228–110.944 B | 94.024 B | 53.236 B | `serial_3d_plfree_wait.log` |
+| Vor TLS-Connect (DLF-Hop 1/2, SomaFM-HTTPS) | 113.972–115.896 B | 54.464–61.784 B | 53.236 B (INTERNAL-Anzeige); DEFAULT nach Reserve-Freigabe 36.852–51.188 B | `serial_3d_h3plfree1.log`, `serial_3d_somahttps1.log` |
+| TLS-Handshake (Reserve belegt/freigegeben) | – | – | Reserve 32.768–49.152 B belegt, danach freigegeben: freier DEFAULT-Block 36.852–51.188 B; SomaFM-HTTPS: Reserve 40.960 B | `serial_3d_h3plfree1.log`, `serial_3d_somahttps1.log` |
+| Proxy-Wiedergabe HTTPS | 115.132 B vor Connect | 56.520 B | 42.996 B nach Sitzungsende | `serial_3d_h3plfree1.log` |
+| Direkt-Wiedergabe (MP3/AAC/PLS) | ~106–110 KB | ≥54 KB | – | `serial_3d_h5h2.log`, `serial_3d_h6h3h1.log` |
+| 10 Senderwechsel gemischt (H8) | kein Absinken unter ~54 KB Min. | 54.464 B | Ring-Freigabe vor MDR-TLS-Hop: 8.192 B (Fallback-Größe dieser Session) | `serial_3d_h8switch.log` |
+| H4 Proxy aktiv (17.12., SCPI) | 73.356 B | 55.228 B | – | INTERNAL-Maximum 53.236 B, Ring 8.192 B, RECON 0 |
+| H4 nach STOPPED (17.12., SCPI) | 110.972 B | 54.052 B | – | INTERNAL-Maximum 53.236 B, Ring 0/8.192 B |
+| H11 Web parallel zum Proxy (HTTP-Zähler 3 bis 11, 0 SlimProto-Trennungen) | 63.108–73.728 B | 54.060 B | – | `serial_3d_h11fix5.log`, 175–210 s ESP-Uptime |
+| Stopp nach PLAYING (0 SlimProto-Trennungen) | 104.272 B | 56.008 B | – | `serial_3d_h3plfree1.log`, STOPPED bei 153.743 ms |
+| SomaFM-HTTPS-Dauerbetrieb 65,5 min (H10/H13, final) | 72.776–73.036 B stabil (66.508 B kurzzeitig) | 54.576 B | 53.236 B (INTERNAL-Anzeige); DEFAULT nach Reserve-Freigabe 51.188 B (malloc-frei 62.680 B); Ring-Fallback 8.192 B; `PLAY:BUF?` = `0,8192`; RX 11,2 MB/10 min, TX 20,8 MB/20 min; 0 Abbrüche | `serial_3d_h10j.log`, `serial_3d_h10j_start.log` |
+
+Erkenntnisse (*bestätigt* durch die Messreihe): Der Gesamt-Heap
+ist nicht der Engpass, sondern der größte zusammenhängende
+`MALLOC_CAP_DEFAULT`-Block. Eine Dauerreserve ab Boot
+(49.152 B) ließ für `malloc` nur ~14 KB in Fragmenten übrig und
+führte zu wiederholten `abort()`-Abbrüchen (Zusammenhang mit
+Heap-Verhungerung *plausibel*); nach Entfernung der
+Dauerreserve und mit der Kurzzeit-Reserve (D-046) plus
+Playlist-/Ring-Freigabe vor TLS-Hops (D-047) traten in den damaligen TLS-
+Folgelogs keine Abbrüche mehr auf. Spätere Abbrüche sind in D-049 bis D-054 dokumentiert. Die finalen
+H13-Werte (alle Phasen inkl. paralleler Web-Nutzung, H11, und
+65,5-min-Dauerbetrieb, H10) stehen in der Tabelle (*bestätigt*, Logabgleich 2026-12-17). Boot, WLAN und Player sind als gemeinsamer Leerlauf erfasst. Striche und fehlende Einzelwerte etwa für Ringgröße und Verbindungszähler bedeuten *unbelegt* für diese Phase; Abfragemittel
+sind `SYST:HEAP?`, `SYST:HEAP:MIN?`, `SYST:HEAP:MAXBLOCK?`,
+`PLAY:BUF?`, `PLAY:RX?`/`PLAY:TX?`.
+
+## 5. Radio Browser (4a, 17.12.2026)
+
+*Bestätigt* durch die beiden Builds vom 17.12. sind 7.660 B zusätzlicher
+Flash und 5.136 B zusätzliche globale Variablen. Im App-Slot bleiben
+19.753 B frei. Die 221.380 B rechnerisch verbleibender RAM sind kein
+Messwert für den tatsächlich freien Heap.
+
+*Bestätigt* durch den Quellcode: Zehn Stationen mit je 435 Byte für
+Name, Ländercode, Codec und URL, dazu der Zähler. Während des Abrufs
+liegt eine zweite begrenzte Seite auf dem Stack, damit nach einem
+Fehler die vorige Seite lesbar bleibt. 256 B Empfangsblock, maximal
+8 KiB Header und 64 KiB dekodierter Body, ohne vollständigen JSON-Puffer.
+Der aktuelle loopTask ist mit 32 KiB konfiguriert. Seine verbleibende
+Reserve beim TLS-Handshake ist *unbelegt*.
+
+### Hardwarekorrekturen am 18.12.2026
+
+*Bestätigt* durch Arduino CLI, NodeMCU-32S, unveränderte Partition:
+
+| Stand | Programm | Globale Variablen | Freier App-Slot |
+|---|---:|---:|---:|
+| D-057 mit Web-UI | 1.291.331 B | 106.300 B | 19.389 B |
+| D-058 ohne Web-UI, kompaktere Redirect-Historie | 1.281.923 B | 103.372 B | 28.797 B |
+
+Die Differenz enthält beide Änderungen aus D-058. D-057 betrifft
+zusätzlich dynamischen Speicher, der nicht in den globalen Variablen
+enthalten ist. Der gemeinsame 2-KiB-Kopfpuffer und vier nur in
+pollStream benötigte 1-KiB-Felder verkleinern die dauerhaften
+Proxy-Puffer um 6 KiB. Laufzeitmessungen siehe TEST_REPORT §13.
