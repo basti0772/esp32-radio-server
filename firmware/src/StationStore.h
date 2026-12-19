@@ -108,6 +108,7 @@ class StationStore {
 
     bool dirty() const { return dirty_; }
     void clearDirty() { dirty_ = false; }
+    void markDirty() { dirty_ = true; }
 
    private:
     StationEntry entries_[kMaxStations];

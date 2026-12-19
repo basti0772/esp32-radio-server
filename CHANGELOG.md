@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-19 · 4h · 0.11.0
+
+- Favoriten im Kontextmenü der Senderlisten bearbeiten. Neue Online-Sender
+  bei Bedarf lokal übernehmen. Doppelte URLs wiederverwenden.
+- NVS-Schreiber auf einen geprüften Snapshot umgestellt. Die alten
+  Datenblöcke werden weiterhin gelesen, solange kein Snapshot existiert.
+
 ## 2026-12-19 · 4g · 0.10.0
 
 - Arduino CLI und PlatformIO auf min_spiffs für 4 MiB umgestellt.

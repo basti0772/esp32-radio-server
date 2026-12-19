@@ -34,6 +34,7 @@ class HttpServer {
     // Wiedergabe-Steuerung fuer die Weboberflaeche (Etappe 3b).
     void setSlimProto(SlimProtoServer* slim) { slim_ = slim; }
     void setBrowser(rb::RadioBrowserClient* browser) { browser_ = browser; }
+    void setStationSaver(bool (*save)()) { saveStations_=save; }
     uint32_t requestCount() const { return requestCount_; }
 
    private:
@@ -128,6 +129,7 @@ class HttpServer {
     bool playerPushKnown_ = false;
     bool resumePlayer_ = false;
     uint8_t presetMask_ = 0;
+    bool (*saveStations_)() = nullptr;
     std::string displayChannel_, displayId_;
     bool lastPushedWaiting_ = false;
     std::string lastPushedStation_;

@@ -1,13 +1,19 @@
 # Projektstatus – ESP32 Radio Server
 
-Stand 19.12.2026 · Etappe 4g · 0.10.0 · D-066
+Stand 19.12.2026 · Etappe 4h · 0.11.0 · D-067
+
+## Favoriten am Radio
+
+Kontextmenü für lokale und Online-Sender implementiert, Build und
+Hosttests bestanden. Bedienprobe offen. Als Nächstes folgt die freie
+Sendersuche 4i. Gemeinsamer Flash nach dem zweiten Build vorgesehen.
 
 ## Flash-Aufteilung
 
 *Bestätigt* · 4 MiB, min_spiffs, 665.993 Byte frei pro App-Slot nach
 Arduino-Build. ESP32 geflasht, Tabelle zurückgelesen, WLAN und Listen
 geprüft, kurze AUTO- und Proxy-Wiedergabe (TEST_REPORT §22).
-4g auf Wunsch vorgezogen. Nächster Schritt ist die zurückgestellte 4f
+4g auf Wunsch vorgezogen. Zurückgestellt bleibt 4f
 mit Tastentest und Anzeigeprüfung. Kein laufender Dauertest.
 
 ## Stationstasten 1–6
@@ -153,5 +159,5 @@ Die API-Tests sind in [TEST_REPORT §13](docs/TEST_REPORT.md) beschrieben.
 
 **Nächster Schritt** · Wiederanlauf bei kontrolliertem Streamausfall am Gerät prüfen.
 
-**GitHub-Ausgabe** · 19.12.2026 · Bereinigter Stand 4g ohne lokale
+**GitHub-Ausgabe** · 19.12.2026 · Bereinigter Stand 4h ohne lokale
 Git-Historie, ohne Lizenz, alle Rechte vorbehalten (D-006).

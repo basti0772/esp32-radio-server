@@ -1,5 +1,6 @@
 #include "HttpServer.h"
 #include "RadioPresets.h"
+#include "FavoriteMenu.h"
 #include <Preferences.h>
 
 #include <cctype>
@@ -554,6 +555,11 @@ std::string HttpServer::dataForSlimCommand(const std::string& elementBody, bool 
     if (menuParam.empty()) menuParam = paramFromTokens(tokens, "menu");
     std::string itemId = cometd::extractSlimParam(elementBody, "item_id");
     if (itemId.empty()) itemId = paramFromTokens(tokens, "item_id");
+    if (command=="radio_favorite") {
+        if (!store || !slim_->radioPeer(remoteIp_) || tokens.size()<2 ||
+            cometd::extractChannel(elementBody)!="/slim/request") return "{}";
+        return favorites::handle(*store,browser_,itemId,tokens[1],saveStations_);
+    }
     const bool recall = command=="button";
     if (tokens.size()>1 && (recall ||
         (command=="jivefavorites" && tokens[1]=="set_preset"))) {

@@ -1,5 +1,5 @@
 # Logitech Radio MiniServer
-> GitHub-Ausgabe des lokalen Stands 2d71b63 (4g, Firmware 0.10.0). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
+> GitHub-Ausgabe des lokalen Stands 7a8446e (4h, Firmware 0.11.0). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
 
 Ein eigenes, minimales Server-Projekt für das **Logitech Squeezebox Radio**
 und dessen baugleiches Schwestermodell **UE Smart Radio**.
@@ -8,7 +8,7 @@ Ziel ist ein kleiner, lokal betriebener Server, der das Radio ohne
 Logitech-/Lyrion-Cloud nutzbar macht: Discovery, SlimProto, Internetradio-
 Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 
-> **Stand 4g** · [Projektstatus](PROJECT_STATUS.md) und
+> **Stand 4h** · [Projektstatus](PROJECT_STATUS.md) und
 > [serielle Radio-Browser-Suche](docs/SCPI_COMMANDS.md#radio-browser).
 > Die Web-Bedienseite ist im aktuellen Build deaktiviert
 > (`kWebUiEnabled = false`). Das Radiomenü und SCPI bleiben verfügbar.
@@ -66,6 +66,7 @@ Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 | 4d | [WLAN über USB einrichten](docs/SCPI_COMMANDS.md#wlan) | Arduino/ESP32 |
 | 4e | [Stationstasten 1–6](#stationstasten) | Arduino/ESP32 |
 | 4g | [Neue Flash-Aufteilung ab 4g](firmware/README.md#flash-aufteilung-ab-4g) | Arduino/ESP32 |
+| 4h | [Favoriten am Radio](#favoriten-am-radio) | Arduino/ESP32 |
 | 8 | Web-UI, WLAN, Persistenz, OTA | ESP32 + Web |
 
 ## Dokumentation lesen
@@ -90,6 +91,18 @@ Keine Weiterverbreitung ohne Rückfrage. Siehe D-006.
 
 „Logitech“, „Squeezebox“ und „UE“ sind Marken der jeweiligen Inhaber. Dieses
 Projekt steht in keiner Verbindung zu Logitech oder der Lyrion-Community.
+
+## Favoriten am Radio
+
+Sender in „Alle Sender“, „Zuletzt gespielt“ oder einer Radio-Browser-Liste
+markieren. Das Kontextmenü über die **Mehr-Taste (+)** öffnen und
+**Zu Favoriten hinzufügen** wählen. Zum Entfernen unter **Favoriten**
+den Sender markieren und über **+** die Aktion **Aus Favoriten entfernen**
+wählen. Zur aktualisierten Liste das Menü erneut öffnen.
+
+Neue Online-Sender belegen beim Hinzufügen einen lokalen Platz. Insgesamt
+sind 24 Sender möglich, davon bis zu 14 eigene. Entfernen löscht nur die
+Favoritenmarkierung. Sender und Tastenbelegung bleiben erhalten.
 
 ## Stationstasten
 

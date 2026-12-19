@@ -17,6 +17,7 @@
 #include "ScpiCommands.h"
 #include "RadioBrowserMenu.h"
 #include "RadioPresets.h"
+#include "FavoriteMenu.h"
 #include "StreamProgress.h"
 #include "StationStore.h"
 #include "SlimProtoParser.h"
@@ -2287,6 +2288,54 @@ void testStreamProgress() {
     CHECK(!pc.reconnectDue(22000));
 }
 
+void testFavoriteMenu() {
+    stationstore::StationStore store;
+    BrowserFixture io;
+    rb::RadioBrowserClient b(io,{2,0,1000,2000});
+    auto action=[&](const std::string& id,const std::string& op) {
+        return favorites::handle(store,&b,id,op,[](){return true;});
+    };
+    const auto base=cometd::buildStationListBaseActionsJson("favorites","favorites");
+    CHECK(base.find("\"radio_favorite\",\"menu\"")!=std::string::npos);
+    CHECK(base.find("\"isContextMenu\":1")!=std::string::npos);
+    const size_t count=store.count();
+    const auto current=std::string(store.currentId());
+    store.setFavorite("dlf-mp3",false);
+    CHECK(action("dlf-mp3","menu").find("hinzufügen")!=std::string::npos);
+    CHECK(action("dlf-mp3","add").find("Favorit gespeichert")!=std::string::npos);
+    CHECK(store.isFavorite("dlf-mp3") && store.count()==count);
+    CHECK(action("dlf-mp3","menu").find("entfernen")!=std::string::npos);
+    CHECK(action("dlf-mp3","remove").find("Favorit entfernt")!=std::string::npos);
+    CHECK(!store.isFavorite("dlf-mp3") && store.count()==count);
+    CHECK(action("unknown","add").find("verfügbar")!=std::string::npos);
+    io.body(R"([{"name":"Köln","url":"https://radio.test/live","codec":"MP3"}])");
+    rb::browse(b,"rb.de",0,10,false);
+    CHECK(action("rb-9-1","add").find("verfügbar")!=std::string::npos);
+    CHECK(action("rb-1-1","menu").find("radio.test")==std::string::npos);
+    const auto before=store.serialize();
+    CHECK(favorites::handle(store,&b,"rb-1-1","add",[](){return false;}).find("fehlgeschlagen")!=std::string::npos);
+    CHECK(before==store.serialize() && store.dirty());
+    CHECK(action("rb-1-1","add").find("Favorit gespeichert")!=std::string::npos);
+    CHECK(action("rb-1-1","add").find("Bereits")!=std::string::npos);
+    CHECK(store.count()==count+1 && store.at(count)->favorite);
+    CHECK(current==store.currentId());
+    const auto data=store.serialize();
+    stationstore::StationStore restored;
+    CHECK(restored.deserialize(data.data(),data.size()));
+    CHECK(restored.count()==count+1 && restored.at(count)->favorite);
+    CHECK_STREQ(restored.at(count)->name,"Köln");
+    CHECK(action("rb-1-1","remove").find("entfernt")!=std::string::npos);
+    CHECK(!store.at(count)->favorite && store.count()==count+1);
+    for (unsigned i=1;i<stationstore::kMaxCustom;++i) {
+        const auto url="https://radio.test/"+std::to_string(i);
+        CHECK(store.upsertCustom("Example",url.c_str(),'m',0,nullptr,0));
+    }
+    io.body(R"([{"name":"New","url":"https://radio.test/new","codec":"AAC"}])");
+    rb::browse(b,"rb.fr",0,10,false);
+    CHECK(action("rb-2-1","add").find("Kein freier")!=std::string::npos);
+    CHECK(store.count()==stationstore::kMaxStations);
+}
+
 void testRadioBrowserMenu() {
     BrowserFixture io;
     rb::RadioBrowserClient b(io,{2,0,1000,2000});
@@ -2525,6 +2574,7 @@ void testRadioPresets() {
 int main(int argc, char** argv) {
     if (argc==3 && !std::strcmp(argv[1],"--radio-response")) return replayBrowser(argv[2]);
     testRadioBrowserMenu();
+    testFavoriteMenu();
     testRadioBrowserFifty();
     testRadioPresets();
     testStreamProgress();

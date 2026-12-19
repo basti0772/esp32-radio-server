@@ -1,6 +1,6 @@
 # STATUS
 
-Stand 19.12.2026 · 4g D-066 vorgezogen, geflasht und geprüft (TEST_REPORT §22). 665.993 Byte Programmreserve. Nächster Schritt ist der manuelle Tastentest in 4f. 24-Stunden-Lauf abgebrochen.
+Stand 19.12.2026 · 4h D-067 kompiliert und am PC getestet. Gerätetest mit 4i vorgesehen. 4f zurückgestellt, kein Dauertest.
 
 **4b – Radio Browser am Radio** · D-059, 0.6.0-stage04b geflasht. Menüabruf und Wiedergabe über HTTPS-Proxy am Gerät bestätigt. Ein Verbindungsabbruch beim ersten SCPI-Lauf, siehe TEST_REPORT §14.
 

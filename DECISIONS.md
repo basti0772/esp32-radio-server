@@ -1447,3 +1447,19 @@ Web-UI bleibt aus. Debug-Aufrufe über LOGD werden im Info-Build
 wegoptimiert, ausführliche Diagnose bleibt über Neubau verfügbar.
 Die genutzten Netzwerk- und TLS-Bibliotheken bleiben erhalten.
 Der größere Flash-Bereich erweitert den Laufzeit-Heap nicht.
+
+## D-067 · 19.12.2026 · Favoriten über das Senderkontextmenü
+
+Die bestehende Favoritenliste wird gemeinsam mit SCPI genutzt. Ein
+separater Online-Katalog würde die Wiedergabe- und Speicherpfade verdoppeln.
+Daher nur beim expliziten Hinzufügen über die aktuelle Treffer-ID eine
+spielbare URL übernehmen, bereits vorhandene URL wiederverwenden.
+Entfernen löscht nur die Markierung. Die sechs Stationstasten bleiben
+unabhängig. Keine URL aus dem Menürequest übernehmen.
+
+Die bisherigen NVS-Blöcke wurden vor dem Schreiben gelöscht. Stattdessen
+einen Blob im selben Namensraum schreiben und den Rückgabewert prüfen.
+Fehlschlag bei Menüänderung stellt die serialisierten Daten im RAM wieder
+her. Alte Blöcke bleiben als Lesefallback bei fehlendem Blob erhalten.
+Beim Downgrade auf 4g sind spätere Änderungen daher nicht sichtbar.
+Keine Radio-Firmwareänderung, kein direkter Gerätezugriff erforderlich.

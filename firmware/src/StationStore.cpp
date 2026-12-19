@@ -249,7 +249,7 @@ bool StationStore::upsertCustom(const char* name, const char* url, char format,
     StationEntry* e = nullptr;
     if (existing >= 0) {
         e = &entries_[existing];
-        if (!e->custom) return false;  // Kollision mit eingebauter ID: nie
+        if (!e->custom || e->url != url) return false;  // ID collision
     } else {
         size_t customs = 0;
         for (size_t i = 0; i < count_; ++i) {

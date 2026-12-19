@@ -714,3 +714,12 @@ Kurzes Drücken sendet `button preset_1.single`. In Listen bietet der
 ESP32 `set-preset-1` bis `set-preset-6` als Basisaktionen mit
 `itemsParams=params` an. Die übermittelte item_id wird lokal aufgelöst.
 Gerätebelege gesondert in TEST_REPORT §21.
+
+## 4h · 19.12.2026 · Kontextmenü
+
+*Bestätigt im SqueezePlay-Quelltext* · SlimBrowserApplet wertet
+`base.actions.more.window.isContextMenu` und `itemsParams` aus
+(Quelle in RESEARCH unter Stationstasten). *Eigene Implementierung* ·
+`radio_favorite menu` liefert eine explizite add- oder remove-Aktion.
+Alle drei verwenden item_id auf /slim/request und die IP des verbundenen
+Players. Diese Befehle sind projektspezifisch. Bedienprobe am Gerät offen.

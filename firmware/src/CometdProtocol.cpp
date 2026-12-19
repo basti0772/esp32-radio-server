@@ -554,7 +554,7 @@ std::string buildStationListBaseActionsJson(const std::string& query,
     const std::string addHold = buildActionJson(
         {query, "playlist", "insert"}, params, true, nullptr);
     // "more" (Kontextmenue) wie LMS mit window.isContextMenu.
-    std::string more = buildActionJson({query, "items"}, params, true,
+    std::string more = buildActionJson({"radio_favorite", "menu"}, params, true,
                                        nullptr);
     const size_t closePos = more.rfind('}');
     if (closePos != std::string::npos) {

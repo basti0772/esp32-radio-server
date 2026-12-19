@@ -381,6 +381,15 @@ Commit-Titel `Stage 04e - Assign and recall station presets on the radio`
 
 Commit-Titel `Stage 04g - Expand ESP32 application slots and reduce debug logging`
 
+## Etappe 4h – Favoriten am Radio
+
+Auf Nutzerwunsch vor 4f. Über das Kontextmenü lokale Sender und
+Radio-Browser-Treffer hinzufügen und entfernen. Favoriten dauerhaft
+speichern, bestehende Sender und Stationstasten erhalten. Fehlerfälle
+und Speichergrenzen testen. Gerätetest getrennt ausweisen.
+
+Commit-Titel `Stage 04h - Manage station favorites from the radio`
+
 ## Etappe 4f – Stabilität und Gerätetest (zurückgestellt)
 
 Tasten, Anzeige, Wiederverbindung und Speicherverlauf am Radio prüfen.

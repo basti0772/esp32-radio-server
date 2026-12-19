@@ -1441,3 +1441,18 @@ Warteschleife für einen seriellen Monitor. Keine Zugangsdaten im Bericht.
   254.819 und 349.595 Byte TX. Anschließend AUTO und STOPPED.
   Kein Hörnachweis und kein Langzeittest. Die Firmware des Radios
   blieb unverändert.
+
+## 23. Favoriten am Radio · 19.12.2026 · 4h
+
+*Bestätigt am PC* · Python 25 Tests, C++ 1.604 Prüfungen ohne Fehler.
+Synthetische Fälle für Kontextmenü, lokale und Online-Favoriten,
+doppelte URL, unbekannte und veraltete ID, ausgeschöpfte Plätze,
+Serialisierung und fehlgeschlagene Speicherfunktion. NVS selbst und
+die physischen Tasten sind nicht Teil der Hosttests.
+
+*Geräteprobe offen* · Einen bestehenden Sender mit + markieren, Favoriten
+erneut öffnen, ESP32 neu starten, Eintrag prüfen und ursprüngliche
+Markierung wiederherstellen. Online-Neuanlage belegt einen Katalogplatz.
+
+*Build bestätigt* · Arduino CLI, min_spiffs, 1.302.847 Byte Programm,
+86.428 Byte globale Variablen. Kein separater Flash vor 4i.

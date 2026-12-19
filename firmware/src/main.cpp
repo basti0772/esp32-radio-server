@@ -103,13 +103,18 @@ HttpServer httpServer;
 stationstore::StationStore stationStore;  // Etappe 3c: Senderdatenbank
 
 // --- Persistenz der Senderdatenbank in NVS (Etappe 3c, D-031) ---
-// Der reine Serialisierungs-Text wird in 900-Zeichen-Stuecke geteilt und
-// als nchunks + c0..cN gespeichert (NVS-Einzelwerte sind klein begrenzt).
-constexpr size_t kNvsChunkBytes = 900;
+// Read old chunked records until a complete snapshot has been written.
 
 bool loadStationsFromNvs() {
     Preferences prefs;
     if (!prefs.begin("stations", true)) return false;
+    if (prefs.isKey("snapshot")) {
+        const auto size=prefs.getBytesLength("snapshot");
+        if (!size || size>20480) return false;
+        std::string text(size,'\0');
+        if (prefs.getBytes("snapshot",&text[0],size)!=size) return false;
+        return stationStore.deserialize(text.data(),size);
+    }
     const uint32_t chunks = prefs.getUInt("nchunks", 0);
     if (chunks == 0 || chunks > 64) {
         prefs.end();
@@ -126,30 +131,25 @@ bool loadStationsFromNvs() {
     return stationStore.deserialize(text.c_str(), text.size());
 }
 
-void saveStationsToNvs() {
+bool saveStationsToNvs() {
     const std::string text = stationStore.serialize();
     Preferences prefs;
-    if (!prefs.begin("stations", false)) {
+    if (!prefs.begin("stations", false) ||
+        prefs.putBytes("snapshot",text.data(),text.size())!=text.size()) {
         LOGW("SYSTEM", "NVS-Speichern der Senderdatenbank fehlgeschlagen");
-        return;
-    }
-    prefs.clear();
-    const size_t chunks = (text.size() + kNvsChunkBytes - 1) / kNvsChunkBytes;
-    prefs.putUInt("nchunks", static_cast<uint32_t>(chunks));
-    for (size_t i = 0; i < chunks; ++i) {
-        char key[8];
-        std::snprintf(key, sizeof(key), "c%u", static_cast<unsigned>(i));
-        prefs.putString(key, text.substr(i * kNvsChunkBytes, kNvsChunkBytes)
-                                 .c_str());
+        return false;
     }
     prefs.end();
     stationStore.clearDirty();
     LOGI("SYSTEM", "Senderdatenbank in NVS gespeichert (%u Bytes)",
          static_cast<unsigned>(text.size()));
+    return true;
 }
 
 void maybeSaveStations() {
-    if (stationStore.dirty()) saveStationsToNvs();
+    static uint32_t lastFailure=0;
+    if (stationStore.dirty() && (!lastFailure || millis()-lastFailure>=30000))
+        lastFailure=saveStationsToNvs() ? 0 : millis();
 }
 
 enum class AppState : uint8_t {
@@ -423,6 +423,7 @@ void setup() {
     slimprotoServer.begin(config::kSlimProtoPort);
     httpServer.setSession(&slimprotoServer.session());
     httpServer.setSlimProto(&slimprotoServer);
+    httpServer.setStationSaver(saveStationsToNvs);
     httpServer.setBrowser(&radioBrowser());
     httpServer.begin(config::kHttpPort);
 
