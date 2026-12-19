@@ -52,7 +52,8 @@ const Station* byId(const RadioBrowserClient& b, const std::string& id) {
 }
 
 std::string browse(RadioBrowserClient& b, const std::string& menu,
-                   long offset, long count, bool busy, bool singleStep) {
+                   long offset, long count, bool busy, bool singleStep,
+                   const std::string& search) {
     if (offset<0 || offset>long(kMenuSize+2)) return message("Ungültige Position");
     unsigned total=0;
     std::string items;
@@ -64,13 +65,29 @@ std::string browse(RadioBrowserClient& b, const std::string& menu,
         items+=item;
     };
     if (menu=="rb") {
+        const auto go=cometd::buildActionJson({"radios","items"},
+            {{"menu","rb.search"},{"search","__TAGGEDINPUT__"}},false,nullptr);
+        append("{\"text\":\"Sender suchen\",\"input\":{\"title\":\"Sendername\"},"
+               "\"actions\":{\"go\":"+go+"}}");
         for (const auto& c:choices) append(folder(c.label,c.menu));
         return cometd::buildSlimBrowseData(total,offset,"Radio Browser","","",items);
     }
     const char* cmd=nullptr;
     const char* arg=nullptr;
+    std::string term;
     const std::string rev=std::to_string(b.revision());
     if (offset>0) cmd=nullptr; // Folgefenster derselben Radio-Liste
+    else if (menu=="rb.search") {
+        const auto first=search.find_first_not_of(' ');
+        if (first==std::string::npos || search=="__TAGGEDINPUT__")
+            return message("Bitte Sendernamen eingeben");
+        if (search.size()>96) return message("Suchbegriff zu lang (max. 96 Byte)");
+        for (unsigned char c:search)
+            if (c<32 || c==127 || c=='"') return message("Ungültiges Zeichen im Sendernamen");
+        term=search.substr(first,search.find_last_not_of(' ')-first+1);
+        cmd="RADIO:SEARCH?";
+        arg=term.c_str();
+    }
     else if (menu=="rb.next."+rev) cmd="RADIO:NEXT?";
     else if (menu=="rb.prev."+rev) cmd="RADIO:PREV?";
     else {

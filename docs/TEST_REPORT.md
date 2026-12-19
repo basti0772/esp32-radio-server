@@ -1456,3 +1456,25 @@ Markierung wiederherstellen. Online-Neuanlage belegt einen Katalogplatz.
 
 *Build bestätigt* · Arduino CLI, min_spiffs, 1.302.847 Byte Programm,
 86.428 Byte globale Variablen. Kein separater Flash vor 4i.
+
+## 24. Freie Suche · 19.12.2026 · 4i
+
+*Bestätigt am PC* · Python 25 Tests, C++ 1.627 Prüfungen ohne Fehler.
+Enthalten sind die Tests aus 4h sowie Eingabeaktion, Menüfenster,
+Unicode-Escapes, URL-Kodierung, leere Trefferliste, ungültige Begriffe,
+Pausenregel und letzte Suche. Simulierte Antworten ohne externe API.
+Die Texteingabe selbst läuft in der Logitech-Software.
+
+*Build und Flash bestätigt* · Arduino CLI, min_spiffs, 1.304.735 Byte
+Programm und 86.428 Byte globale Variablen. Zusammen mit 4h auf COM4
+geschrieben, Hash geprüft, IDN 0.12.0-stage04i. WLAN SAVED, Radio
+verbunden, 18 Sender, Prüfsummen von Katalog und Favoriten unverändert.
+
+*ESP32 mit Radio* · Vom PC nachgebildete CometD-Anfrage an /slim/request
+mit menu:rb.search und search:Africa Radio Coup ergab HTTP 200 und
+erfolgreiche Bestätigung. Erster Treffer mit passender URL-Prüfsumme,
+per RADIO:PLAY 1 wieder gestartet. Lautstärke 17, PLAYING, TX von
+164.284 auf 331.059 Byte gestiegen, RECON 0. Keine Hörbestätigung.
+
+*Offen* · Physische Eingabe, Kontextmenü, NVS-Schreiben und Wiederladen
+nach einer echten Änderung. Keine Favoriten im Gerätetest geändert.

@@ -17,7 +17,7 @@ constexpr const char* kServerName = "ESP32 Radio Server";
 constexpr const char* kRadioCompatibleVersion = "7.999.999";
 
 // Eigene Firmwareversion des ESP32-Servers (nur fuer Log/HTTP-Info).
-constexpr const char* kFirmwareVersion = "0.11.0-stage04h";
+constexpr const char* kFirmwareVersion = "0.12.0-stage04i";
 // Treffer je Seite, Startoffset, Verbindungs- und Lesezeit in ms.
 constexpr rb::Options kRadioBrowser{10, 0, 4500, 6000};
 // 4a: Web-Bedienseite aus, CometD und JSON-RPC bleiben aktiv.

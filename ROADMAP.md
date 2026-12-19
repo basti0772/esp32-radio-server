@@ -390,6 +390,15 @@ und Speichergrenzen testen. Gerätetest getrennt ausweisen.
 
 Commit-Titel `Stage 04h - Manage station favorites from the radio`
 
+## Etappe 4i – Freie Sendersuche am Radio
+
+Auf Nutzerwunsch nach 4h. Native Texteingabe für den Sendernamen,
+Radio-Browser-Abfrage mit UTF-8 und bestehenden Seitenfunktionen.
+Leere, ungültige und zu lange Eingaben ohne API-Aufruf abweisen.
+Build, Hosttests, ESP32 und physische Eingabe getrennt bewerten.
+
+Commit-Titel `Stage 04i - Search Radio Browser by name on the radio`
+
 ## Etappe 4f – Stabilität und Gerätetest (zurückgestellt)
 
 Tasten, Anzeige, Wiederverbindung und Speicherverlauf am Radio prüfen.

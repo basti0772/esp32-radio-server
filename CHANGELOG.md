@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-19 · 4i · 0.12.0
+
+- „Sender suchen“ im Radio-Browser-Menü mit nativer Texteingabe,
+  Eingabeprüfung und bestehender Seitennavigation.
+- Unicode-Escapes in CometD lesen. CometD-Anfrageinhalt aus dem
+  seriellen Protokoll entfernt.
+
 ## 2026-12-19 · 4h · 0.11.0
 
 - Favoriten im Kontextmenü der Senderlisten bearbeiten. Neue Online-Sender

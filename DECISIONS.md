@@ -1463,3 +1463,13 @@ Fehlschlag bei Menüänderung stellt die serialisierten Daten im RAM wieder
 her. Alte Blöcke bleiben als Lesefallback bei fehlendem Blob erhalten.
 Beim Downgrade auf 4g sind spätere Änderungen daher nicht sichtbar.
 Keine Radio-Firmwareänderung, kein direkter Gerätezugriff erforderlich.
+
+## D-068 · 19.12.2026 · Sendersuche über die native Eingabe
+
+SqueezePlay stellt eine Texteingabe bereit. Deshalb ein Menüpunkt mit
+getaggtem Parameter search statt einer eigenen Tastatur oder neuer
+Weboberfläche. Nur der Suchtext gelangt als Namensfilter zum vorhandenen
+Radio-Browser-Client. Das bestehende 96-Byte-Limit und die Pausenregel
+bleiben bestehen. Keine zusätzliche Trefferliste und keine Speicherung
+des Suchbegriffs in NVS. CometD-Anfrageinhalte nicht protokollieren.
+Die Änderung erfolgt auf dem ESP32 ohne Eingriff in die Radio-Firmware.

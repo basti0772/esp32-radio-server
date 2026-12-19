@@ -1,12 +1,20 @@
 # Projektstatus – ESP32 Radio Server
 
-Stand 19.12.2026 · Etappe 4h · 0.11.0 · D-067
+Stand 19.12.2026 · Etappe 4i · 0.12.0 · D-068
+
+## Freie Sendersuche
+
+„Internetradio → Radio Browser → Sender suchen“ implementiert und
+zusammen mit 4h geflasht. *Bestätigt* durch einen vom PC nachgebildeten
+Menürequest am ESP32 mit Live-Suche und anschließender Wiederaufnahme
+des bisherigen Streams. 661.345 Byte Programmreserve. Siehe TEST_REPORT §24.
 
 ## Favoriten am Radio
 
 Kontextmenü für lokale und Online-Sender implementiert, Build und
-Hosttests bestanden. Bedienprobe offen. Als Nächstes folgt die freie
-Sendersuche 4i. Gemeinsamer Flash nach dem zweiten Build vorgesehen.
+Hosttests bestanden. Als Nächstes am Gerät Texteingabe und Mehr-Taste
+prüfen sowie eine Favoritenänderung über einen Neustart testen.
+Die bisherige Liste wurde unverändert geladen.
 
 ## Flash-Aufteilung
 
@@ -159,5 +167,5 @@ Die API-Tests sind in [TEST_REPORT §13](docs/TEST_REPORT.md) beschrieben.
 
 **Nächster Schritt** · Wiederanlauf bei kontrolliertem Streamausfall am Gerät prüfen.
 
-**GitHub-Ausgabe** · 19.12.2026 · Bereinigter Stand 4h ohne lokale
+**GitHub-Ausgabe** · 19.12.2026 · Bereinigter Stand 4i ohne lokale
 Git-Historie, ohne Lizenz, alle Rechte vorbehalten (D-006).

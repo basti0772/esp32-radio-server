@@ -1,6 +1,6 @@
 # STATUS
 
-Stand 19.12.2026 · 4h D-067 kompiliert und am PC getestet. Gerätetest mit 4i vorgesehen. 4f zurückgestellt, kein Dauertest.
+Stand 19.12.2026 · 4h und 4i geflasht (0.12.0, D-067/068). Namenssuche am ESP32 per simuliertem Menürequest und Streamstart bestätigt. Physische Eingabe, Mehr-Taste und NVS-Neuschreiben offen. 4f zurückgestellt, kein Dauertest.
 
 **4b – Radio Browser am Radio** · D-059, 0.6.0-stage04b geflasht. Menüabruf und Wiedergabe über HTTPS-Proxy am Gerät bestätigt. Ein Verbindungsabbruch beim ersten SCPI-Lauf, siehe TEST_REPORT §14.
 

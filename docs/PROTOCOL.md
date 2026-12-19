@@ -723,3 +723,14 @@ Gerätebelege gesondert in TEST_REPORT §21.
 `radio_favorite menu` liefert eine explizite add- oder remove-Aktion.
 Alle drei verwenden item_id auf /slim/request und die IP des verbundenen
 Players. Diese Befehle sind projektspezifisch. Bedienprobe am Gerät offen.
+
+## 4i · 19.12.2026 · Eingabe für die Namenssuche
+
+*Bestätigt im SqueezePlay-Quelltext* · SlimBrowserApplet öffnet für
+ein Item mit input die Eingabe und ruft bei Bestätigung go auf.
+`__TAGGEDINPUT__` wird als Schlüssel und eingegebener Wert übertragen.
+Quelle siehe RESEARCH, Stationstasten, SlimBrowserApplet.lua.
+
+*Eigene Implementierung* · `radios items 0 10 menu:rb.search search:MDR`
+ist ein synthetisches Beispiel. Weitere Fenster verwenden den bestehenden
+Suchzustand. Eingabe am UE-Gerät separat prüfen.

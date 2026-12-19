@@ -2336,6 +2336,36 @@ void testFavoriteMenu() {
     CHECK(store.count()==stationstore::kMaxStations);
 }
 
+void testRadioNameSearch() {
+    BrowserFixture io;
+    rb::RadioBrowserClient b(io,{2,0,1000,2000});
+    const auto menu=rb::browse(b,"rb",0,1,false);
+    CHECK(menu.find("\"input\":{\"title\":\"Sendername\"}")!=std::string::npos);
+    CHECK(menu.find("\"menu\":\"rb.search\"")!=std::string::npos);
+    CHECK(menu.find("\"search\":\"__TAGGEDINPUT__\"")!=std::string::npos);
+    CHECK(menu.find("\"count\":8")!=std::string::npos);
+    CHECK(rb::browse(b,"rb",1,1,false).find("Letzte Suche")!=std::string::npos);
+    std::vector<std::string> tokens;
+    CHECK(cometd::extractSlimTokens(R"({"request":["",["radios","items",0,10,"menu:rb.search","search:K\u00f6ln & Jazz"]]})",tokens));
+    CHECK(tokens.size()==6 && tokens[5]=="search:Köln & Jazz");
+    CHECK(cometd::extractSlimParam(R"({"request":["",["radios",{"search":"\uD83C\uDFB5"}]]})","search")=="\xf0\x9f\x8e\xb5");
+    CHECK(cometd::extractSlimParam(R"({"request":["",["radios",{"search":"\uD800"}]]})","search").empty());
+    for (auto arg:{"","   ","__TAGGEDINPUT__","test\nbad","bad\"name"})
+        CHECK(rb::browse(b,"rb.search",0,10,false,false,arg).find("itemNoAction")!=std::string::npos);
+    CHECK(rb::browse(b,"rb.search",0,10,false,false,std::string(97,'x')).find("zu lang")!=std::string::npos);
+    CHECK(rb::browse(b,"rb.search",0,10,true,false,"MDR").find("Pause")!=std::string::npos);
+    CHECK(io.hosts.empty());
+    io.body(R"([{"name":"Köln","url":"https://radio.test/live","codec":"MP3"}])");
+    auto result=rb::browse(b,"rb.search",0,10,false,false,"  Köln & Jazz  ");
+    CHECK(result.find("Köln")!=std::string::npos);
+    CHECK(io.request.find("name=K%C3%B6ln%20%26%20Jazz")!=std::string::npos);
+    CHECK(io.request.find("hidebroken=true")!=std::string::npos);
+    CHECK(rb::browse(b,"rb.last",0,10,true).find("Köln")!=std::string::npos);
+    CHECK(io.hosts.size()==1);
+    io.body("[]");
+    CHECK(rb::browse(b,"rb.search",0,10,false,false,"none").find("Keine Treffer")!=std::string::npos);
+}
+
 void testRadioBrowserMenu() {
     BrowserFixture io;
     rb::RadioBrowserClient b(io,{2,0,1000,2000});
@@ -2574,6 +2604,7 @@ void testRadioPresets() {
 int main(int argc, char** argv) {
     if (argc==3 && !std::strcmp(argv[1],"--radio-response")) return replayBrowser(argv[2]);
     testRadioBrowserMenu();
+    testRadioNameSearch();
     testFavoriteMenu();
     testRadioBrowserFifty();
     testRadioPresets();

@@ -1,5 +1,5 @@
 # Logitech Radio MiniServer
-> GitHub-Ausgabe des lokalen Stands 7a8446e (4h, Firmware 0.11.0). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
+> GitHub-Ausgabe des lokalen Stands 872d1ea (4i, Firmware 0.12.0). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
 
 Ein eigenes, minimales Server-Projekt für das **Logitech Squeezebox Radio**
 und dessen baugleiches Schwestermodell **UE Smart Radio**.
@@ -8,7 +8,7 @@ Ziel ist ein kleiner, lokal betriebener Server, der das Radio ohne
 Logitech-/Lyrion-Cloud nutzbar macht: Discovery, SlimProto, Internetradio-
 Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 
-> **Stand 4h** · [Projektstatus](PROJECT_STATUS.md) und
+> **Stand 4i** · [Projektstatus](PROJECT_STATUS.md) und
 > [serielle Radio-Browser-Suche](docs/SCPI_COMMANDS.md#radio-browser).
 > Die Web-Bedienseite ist im aktuellen Build deaktiviert
 > (`kWebUiEnabled = false`). Das Radiomenü und SCPI bleiben verfügbar.
@@ -67,6 +67,7 @@ Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 | 4e | [Stationstasten 1–6](#stationstasten) | Arduino/ESP32 |
 | 4g | [Neue Flash-Aufteilung ab 4g](firmware/README.md#flash-aufteilung-ab-4g) | Arduino/ESP32 |
 | 4h | [Favoriten am Radio](#favoriten-am-radio) | Arduino/ESP32 |
+| 4i | [Sender suchen](#sender-suchen) | Arduino/ESP32 |
 | 8 | Web-UI, WLAN, Persistenz, OTA | ESP32 + Web |
 
 ## Dokumentation lesen
@@ -91,6 +92,18 @@ Keine Weiterverbreitung ohne Rückfrage. Siehe D-006.
 
 „Logitech“, „Squeezebox“ und „UE“ sind Marken der jeweiligen Inhaber. Dieses
 Projekt steht in keiner Verbindung zu Logitech oder der Lyrion-Community.
+
+## Sender suchen
+
+1. Wiedergabe pausieren und **Internetradio → Radio Browser → Sender suchen** öffnen.
+2. Einen Namen oder Teil davon eingeben, etwa **MDR**, und bestätigen.
+   Die Originalsoftware des Radios stellt die Texteingabe bereit.
+3. Treffer auswählen oder über die Mehr-Taste als Favorit speichern.
+   Pro Seite erscheinen bis zu 50 Sender. „Letzte Suche“ öffnet die
+   zwischengespeicherte Liste auch während der Wiedergabe.
+
+Die Suche übermittelt den eingegebenen Namen an Radio Browser. Maximal
+96 UTF-8-Byte, keine Steuerzeichen oder doppelten Anführungszeichen.
 
 ## Favoriten am Radio
 

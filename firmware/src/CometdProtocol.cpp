@@ -26,7 +26,45 @@ bool skipToValue(const std::string& body, size_t keyPos, size_t& pos) {
     return pos < body.size();
 }
 
-// JSON-String ab einfuehrendem '"' lesen (Escape-Reste minimal behandelt).
+// Also accept escaped UTF-16 from clients sending ASCII-only JSON.
+bool appendUnicode(const std::string& body, size_t& i, std::string& out) {
+    auto unit=[&](unsigned& value) {
+        value=0;
+        for (unsigned j=0;j<4;++j) {
+            if (++i>=body.size()) return false;
+            const char c=body[i];
+            unsigned digit=c>='0' && c<='9' ? c-'0' :
+                           c>='a' && c<='f' ? c-'a'+10 :
+                           c>='A' && c<='F' ? c-'A'+10 : 16;
+            if (digit>15) return false;
+            value=value*16+digit;
+        }
+        return true;
+    };
+    unsigned cp;
+    if (!unit(cp) || !cp) return false;
+    if (cp>=0xd800 && cp<=0xdbff) {
+        if (body.compare(i+1,2,"\\u")) return false;
+        i+=2;
+        unsigned low;
+        if (!unit(low) || low<0xdc00 || low>0xdfff) return false;
+        cp=0x10000+((cp-0xd800)<<10)+(low-0xdc00);
+    } else if (cp>=0xdc00 && cp<=0xdfff) return false;
+    if (cp<128) { out+=char(cp); return true; }
+    if (cp<0x800) out+=char(0xc0|(cp>>6));
+    else {
+        if (cp<0x10000) out+=char(0xe0|(cp>>12));
+        else {
+            out+=char(0xf0|(cp>>18));
+            out+=char(0x80|((cp>>12)&63));
+        }
+        out+=char(0x80|((cp>>6)&63));
+    }
+    out+=char(0x80|(cp&63));
+    return true;
+}
+
+// JSON-String ab einfuehrendem '"' lesen.
 bool readJsonString(const std::string& body, size_t pos,
                     std::string& out) {
     if (pos >= body.size() || body[pos] != '"') return false;
@@ -37,6 +75,9 @@ bool readJsonString(const std::string& body, size_t pos,
         if (c == '\\' && i + 1 < body.size()) {
             const char next = body[++i];
             switch (next) {
+                case 'u': if (!appendUnicode(body,i,out)) return false; break;
+                case 'b': out += '\b'; break;
+                case 'f': out += '\f'; break;
                 case 'n': out += '\n'; break;
                 case 'r': out += '\r'; break;
                 case 't': out += '\t'; break;

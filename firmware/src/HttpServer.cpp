@@ -632,8 +632,13 @@ std::string HttpServer::dataForSlimCommand(const std::string& elementBody, bool 
 
     auto browserData = [&]() {
         browseChannel_.clear();
+        std::string search;
+        if (menuParam=="rb.search") {
+            search=paramFromTokens(tokens,"search");
+            if (search.empty()) search=cometd::extractSlimParam(elementBody,"search");
+        }
         auto data=rb::browse(*browser_,menuParam,offset,count,
-                             slim_->playback().active(),defer);
+                             slim_->playback().active(),defer,search);
         browseOffset_=offset;
         browseCount_=count;
         browseRevision_=browser_->revision();
@@ -792,7 +797,7 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
     // Laengenbegrenzung per %.256s statt substr(): substr alloziert
     // einen String und abortierte bei fragmentiertem Heap
     // (H10-Hardwarebefund 2026-12-15, Backtrace hierher).
-    LOGI("HTTP", "CometD body: %.512s", body.c_str());
+    LOGD("HTTP", "CometD body length=%u", static_cast<unsigned>(body.size()));
 
     // Das Radio sendet mehrere Bayeux-Objekte als Array-Batch in einem
     // POST (connect+subscribe bzw. 2x slim/subscribe, Versuch 3). Die
