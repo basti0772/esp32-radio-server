@@ -1,4 +1,5 @@
 #pragma once
+#include "StreamProgress.h"
 
 // Arduino-Glue des Streaming-Proxys (Etappe 3d.2, nur Geraet, nicht
 // host-testbar): lauscht auf config::kProxyPort, akzeptiert genau eine
@@ -74,6 +75,7 @@ class StreamProxy {
     // dauerhaft im Heap liegen und TLS-Handshakes (PSA -141) behindern.
     // Naechste Proxy-Session alloziert ihn lazy nach dem Connect neu.
     void releaseRingStorage();
+    void manualStart() { progress_.manualStart(); }
     bool active() const { return state_ != State::kIdle; }
     const char* tokenPath() const { return tokenPath_; }
 
@@ -174,6 +176,8 @@ class StreamProxy {
     uint32_t reconnectCount_ = 0;
     uint64_t rxBytes_ = 0;
     uint64_t txBytes_ = 0;
+    streamprogress::Monitor progress_;
+    int writeError_ = 0;
 
     uint8_t pending_[2 * kIoBytes];  // dekodiert, wartet auf ICY-Filter
     size_t pendingLen_ = 0;

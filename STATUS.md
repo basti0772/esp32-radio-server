@@ -1,6 +1,6 @@
 # STATUS
 
-Stand 18.12.2026 · Unter 150 Zeilen halten und vor größeren Änderungen aktualisieren.
+Stand 19.12.2026 · 4b D-061 geflasht. 0.6.2 zweimal 60 min ohne gemessenen Stillstand. Wiederanlauf nur im Hosttest geprüft (TEST_REPORT §17).
 
 **4b – Radio Browser am Radio** · D-059, 0.6.0-stage04b geflasht. Menüabruf und Wiedergabe über HTTPS-Proxy am Gerät bestätigt. Ein Verbindungsabbruch beim ersten SCPI-Lauf, siehe TEST_REPORT §14.
 
@@ -136,8 +136,8 @@ belegt (Model baby, Firmware 7.7.3-r16676). Details TEST_REPORT §11.3–§11.8.
 
 ## Nächste konkrete Arbeitsschritte
 
-1. HTTPS-Dauerlauf mit 4b und erneuter Suche. Abbruch beim ersten Start untersuchen, Mirror-Wechsel am Gerät prüfen.
-2. Optional vorher: nicht-blockierendes Schreiben auch in `SlimProtoServer`/`HttpServer` (D-053-Restrisiko) und Stall-Erkennung im Proxy (DLF-Fall).
+1. Stillstand gezielt mit kontrollierter Quelle auslösen und Wiederanlauf am Gerät prüfen. Mirror-Wechsel am Gerät offen.
+2. Optional nicht-blockierendes Schreiben auch in `SlimProtoServer`/`HttpServer` prüfen (D-053-Restrisiko).
 
 ## Übergabe-Hinweis Kontextmanagement (für Modell/Sessionwechsel)
 

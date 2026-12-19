@@ -309,7 +309,7 @@ const char* RadioBrowserClient::command(const char* cmd, const char* arg,
         char request[640];
         int n=std::snprintf(request,sizeof(request),
             "GET /json/stations/search?%s&hidebroken=true&limit=%u&offset=%lu HTTP/1.1\r\n"
-            "Host: %s\r\nUser-Agent: LogitechRadio-ESP32/0.6.0\r\n"
+            "Host: %s\r\nUser-Agent: LogitechRadio-ESP32/0.6.2\r\n"
             "Accept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
             filter,options_.limit,static_cast<unsigned long>(offset),host);
         if (n<0 || size_t(n)>=sizeof(request)) return "Request too long";

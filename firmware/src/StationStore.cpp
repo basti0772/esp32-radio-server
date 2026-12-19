@@ -117,13 +117,13 @@ void StationStore::resetToDefaults() {
     recentCount_ = 0;
     currentId_[0] = '\0';
     dirty_ = false;
-    std::memset(entries_, 0, sizeof(entries_));
+    for (auto& entry : entries_) entry = StationEntry{};
     for (const BuiltinStation& b : kBuiltins) {
         if (count_ >= kMaxStations) break;
         StationEntry& e = entries_[count_++];
         copyField(e.id, sizeof(e.id), b.id);
         copyField(e.name, sizeof(e.name), b.name);
-        copyField(e.url, sizeof(e.url), b.url);
+        e.url = b.url;
         e.format = b.format;
         e.bitrateKbps = b.bitrateKbps;
         e.favorite = false;
@@ -135,7 +135,7 @@ void StationStore::resetToDefaults() {
         // Content-Type-Header; Erwartung ist nur ein Hinweis fuer den
         // Resolver, keine harte Bedingung (*plausibel* je Sender).
         e.metadataExpected = true;
-        e.logoUrl[0] = '\0';
+        e.logoUrl.clear();
         e.lastStatus[0] = '\0';
     }
     if (count_ > 0) copyField(currentId_, sizeof(currentId_), entries_[0].id);
@@ -277,10 +277,10 @@ bool StationStore::upsertCustom(const char* name, const char* url, char format,
     } else if (e->name[0] == '\0') {
         copyField(e->name, sizeof(e->name), parsed.host);
     }
-    const bool changed = std::strcmp(e->url, url) != 0 ||
+    const bool changed = e->url != url ||
                          std::strcmp(e->id, id) != 0 || e->format != fmt ||
                          e->bitrateKbps != bitrateKbps;
-    copyField(e->url, sizeof(e->url), url);
+    e->url = url;
     e->format = fmt;
     e->bitrateKbps = bitrateKbps;
     if (changed || existing < 0) dirty_ = true;
@@ -334,12 +334,12 @@ bool StationStore::setStationStreamInfo(const char* id,
                          std::strcmp(e.expectedContentType, ct) != 0 ||
                          e.playlistKind != playlistKind ||
                          e.metadataExpected != metadataExpected ||
-                         std::strcmp(e.logoUrl, logo) != 0;
+                         e.logoUrl != logo;
     e.streamMode = mode;
     copyField(e.expectedContentType, sizeof(e.expectedContentType), ct);
     e.playlistKind = playlistKind;
     e.metadataExpected = metadataExpected;
-    copyField(e.logoUrl, sizeof(e.logoUrl), logo);
+    e.logoUrl = logo;
     if (changed) dirty_ = true;
     return true;
 }
@@ -378,14 +378,14 @@ std::string StationStore::serialize() const {
             e.streamMode != streamresolver::StreamMode::kAuto ||
             e.expectedContentType[0] != '\0' ||
             e.playlistKind != streamresolver::StreamKind::kUnknown ||
-            e.logoUrl[0] != '\0' || (!e.custom && !e.metadataExpected);
+            !e.logoUrl.empty() || (!e.custom && !e.metadataExpected);
         if (!nonDefault) continue;
         char tail[512];
         std::snprintf(tail, sizeof(tail), "|%s|%s|%d|%d|%s",
                       streamresolver::streamModeName(e.streamMode),
                       e.expectedContentType,
                       static_cast<int>(e.playlistKind),
-                      e.metadataExpected ? 1 : 0, e.logoUrl);
+                      e.metadataExpected ? 1 : 0, e.logoUrl.c_str());
         out += "stream=";
         out += e.id;
         out += tail;

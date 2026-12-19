@@ -379,11 +379,11 @@ void SlimProtoServer::begin(uint16_t port) {
     const stationstore::StationEntry* current =
         store_ != nullptr ? store_->current() : nullptr;
     if (current != nullptr) {
-        playback_.setStation(current->name, current->url, current->format,
+        playback_.setStation(current->name, current->url.c_str(), current->format,
                              current->bitrateKbps);
         playback_.setConfiguredStreamInfo(
             current->streamMode, current->expectedContentType,
-            current->playlistKind, current->metadataExpected, current->logoUrl);
+            current->playlistKind, current->metadataExpected, current->logoUrl.c_str());
     } else {
         playback_.setStation(config::kDefaultStationName,
                              config::kDefaultStationUrl,
@@ -846,7 +846,10 @@ bool SlimProtoServer::dispatchProxyStart(char format) {
     return true;
 }
 
-bool SlimProtoServer::play() { return playInternal(false); }
+bool SlimProtoServer::play() {
+    if (proxy_) proxy_->manualStart();
+    return playInternal(false);
+}
 
 bool SlimProtoServer::playInternal(bool preserveReconnect,
                                    bool forceResolve) {
@@ -915,7 +918,7 @@ bool SlimProtoServer::playInternal(bool preserveReconnect,
         }
     }
     if (started && !browserStation_ && store_ != nullptr && store_->current() != nullptr &&
-        std::strcmp(store_->current()->url, playback_.station().url) == 0) {
+        std::strcmp(store_->current()->url.c_str(), playback_.station().url) == 0) {
         // Tatsaechlich gestarteter Sender gehoert in die MRU-Liste (3c).
         store_->recordRecent(store_->currentId());
         store_->setLastStatus(
@@ -954,7 +957,7 @@ bool SlimProtoServer::selectStation(const char* stationId) {
     char name[stationstore::kMaxName] = {0};
     char url[streamurl::kMaxUrl] = {0};
     std::strncpy(name, entry->name, sizeof(name) - 1);
-    std::strncpy(url, entry->url, sizeof(url) - 1);
+    std::strncpy(url, entry->url.c_str(), sizeof(url) - 1);
     const char format = entry->format;
     const uint8_t bitrate = entry->bitrateKbps;
     // 3d.2: Stream-Eigenschaften des Senders vor dem Start uebernehmen.
@@ -965,7 +968,7 @@ bool SlimProtoServer::selectStation(const char* stationId) {
     const streamresolver::StreamKind playlistKind = entry->playlistKind;
     const bool metadataExpected = entry->metadataExpected;
     char logo[stationstore::kMaxLogoUrl] = {0};
-    std::strncpy(logo, entry->logoUrl, sizeof(logo) - 1);
+    std::strncpy(logo, entry->logoUrl.c_str(), sizeof(logo) - 1);
     store_->setCurrent(stationId);
     if (!configureStation(name, url, format, bitrate)) return false;
     playback_.setConfiguredStreamInfo(streamMode, expectedCt, playlistKind,
@@ -1245,7 +1248,7 @@ void SlimProtoServer::poll() {
     pollKeepalive();
     pollPlayback();
 
-    uint8_t chunk[512];
+    uint8_t chunk[slimproto::kReadChunk];
     while (client_.available() > 0) {
         const int got = client_.read(chunk, sizeof(chunk));
         if (got <= 0) break;

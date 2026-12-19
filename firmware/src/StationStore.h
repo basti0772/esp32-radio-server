@@ -33,7 +33,7 @@ constexpr size_t kMaxLastStatus = 96;
 struct StationEntry {
     char id[kMaxId] = {0};
     char name[kMaxName] = {0};
-    char url[streamurl::kMaxUrl] = {0};
+    std::string url;
     char format = 'm';  // 'm' MP3, 'a' AAC-ADTS
     uint8_t bitrateKbps = 0;
     bool favorite = false;
@@ -44,7 +44,7 @@ struct StationEntry {
     char expectedContentType[kMaxContentType] = {0};
     streamresolver::StreamKind playlistKind = streamresolver::StreamKind::kUnknown;
     bool metadataExpected = false;
-    char logoUrl[kMaxLogoUrl] = {0};
+    std::string logoUrl;
     // Letzter Stream-Status nur im RAM (kein Flash-Verschleiss durch
     // dynamische Zustandswechsel); wird nicht serialisiert.
     char lastStatus[kMaxLastStatus] = {0};

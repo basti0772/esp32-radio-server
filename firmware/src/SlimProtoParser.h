@@ -15,8 +15,10 @@ namespace slimproto {
 // STAT 51 B, RESP <= 729 B (Versuch 5). 4096 B gibt Reserve fuer RESP-Koepfe;
 // BODY-Frames im Proxy-Betrieb gehoeren nicht zu Etappe 3a (kein Playback).
 constexpr size_t kMaxPayload = 4096;
-// Interner Stream-Puffer (mind. Header + MaxPayload, plus ein zweiter Frame).
-constexpr size_t kBufferSize = 8192;
+// Vor jedem Lesen sind alle fertigen Frames abgearbeitet. Platz fuer einen
+// unvollstaendigen Frame plus den naechsten TCP-Leseblock reicht.
+constexpr size_t kReadChunk = 512;
+constexpr size_t kBufferSize = 8 + kMaxPayload + kReadChunk;
 
 struct Frame {
     char opcode[5] = {0, 0, 0, 0, 0};  // 4 ASCII + NUL

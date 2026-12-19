@@ -67,21 +67,24 @@ bool ipIsAny(const IPAddress& a) {
 // bis zu 10 s ein, wenn das Radio seinen Puffer voll hat und
 // (normale Flusskontrolle) nicht liest. setTimeout() aendert an
 // dieser Retry-Schleife nichts. Daher: select() mit Timeout 0,
-// nur bei Schreibbereitschaft senden (MSG_DONTWAIT). 0 heisst
-// "spaeter erneut versuchen" (kein Fehler), Teilschreiben wird
-// wie bisher vom Aufrufer konsumiert.
+// Nur bei Schreibbereitschaft senden. errno sofort sichern.
 size_t writeRadioNonBlocking(WiFiClient& client, const uint8_t* data,
-                             size_t len) {
+                             size_t len, int& err) {
+    err = 0;
     const int fd = client.fd();
-    if (fd < 0 || len == 0) return 0;
+    if (fd < 0 || fd >= FD_SETSIZE) { err = EBADF; return 0; }
+    if (!len) return 0;
     fd_set wfds;
     FD_ZERO(&wfds);
     FD_SET(fd, &wfds);
     struct timeval tv;
     tv.tv_sec = 0;
     tv.tv_usec = 0;
-    if (select(fd + 1, nullptr, &wfds, nullptr, &tv) <= 0) return 0;
+    const int ready = select(fd + 1, nullptr, &wfds, nullptr, &tv);
+    if (ready < 0) err = errno;
+    if (ready <= 0) return 0;
     const int n = lwip_send(fd, data, len, MSG_DONTWAIT);
+    if (n <= 0) err = n < 0 ? errno : EPIPE;
     return n > 0 ? static_cast<size_t>(n) : 0;
 }
 
@@ -470,15 +473,17 @@ __attribute__((noinline)) bool StreamProxy::pollStream(PlaybackController& playb
                 // Nicht-blockierend (D-053): radio_.write() wuerde
                 // bei vollem Radio-Puffer bis zu ~10 s blockieren.
                 const size_t w = writeRadioNonBlocking(
-                    radio_, reinterpret_cast<const uint8_t*>(txBuf_), n);
+                    radio_, txBuf_, n, writeError_);
                 txBytes_ += w;
-                if (w > 0) ring_.consume(w);
+                if (w > 0) {
+                    ring_.consume(w);
+                    progress_.progress(millis());
+                }
                 if (w > 0 && w != n) {
                     LOGW("PROXY", "Radio-Schreiben unvollstaendig (%u/%u)", w,
                          n);
                 }
-                // w==0: Radio liest gerade nicht (Flusskontrolle) -
-                // still naechster poll()-Durchlauf, kein Log-Spam.
+                // Fehler und Zeitlimit zentral nach dem Pumpen pruefen.
                 if (w == 0) break;
             }
         }
@@ -826,6 +831,8 @@ void StreamProxy::poll(PlaybackController& playback) {
                 }
             }
             stateSinceMs_ = now;
+            writeError_ = 0;
+            progress_.progress(millis());
             state_ = State::kStream;
             break;
         }
@@ -845,7 +852,22 @@ void StreamProxy::poll(PlaybackController& playback) {
                 stop("Radio getrennt");
                 break;
             }
-            if (!pollStream(playback)) {
+            const bool upstreamOk = pollStream(playback);
+            const uint32_t checked = millis();
+            const auto result = progress_.check(checked, ring_.size() != 0, writeError_);
+            if (result != streamprogress::Result::running) {
+                const bool retry = progress_.allowRestart(playback.active());
+                LOGW("PROXY", "TX-Pause %lu ms, Puffer=%u errno=%d Neustart=%d",
+                     static_cast<unsigned long>(progress_.elapsed(checked)),
+                     static_cast<unsigned>(ring_.size()), writeError_, int(retry));
+                const char* reason = result == streamprogress::Result::socketError
+                    ? "Proxy: Radio-Socketfehler"
+                    : result == streamprogress::Result::blocked
+                        ? "Proxy: Radio-Schreiben blockiert" : "Proxy: kein Audio";
+                failSession(playback, reason, playerror::kProxy, retry);
+                break;
+            }
+            if (!upstreamOk) {
                 // Upstream verloren/Chunked-Fehler: begrenzter Reconnect.
                 if (reconnectCount_ < kMaxReconnects && headersSent_) {
                     uint32_t delayMs = 1000u << reconnectCount_;

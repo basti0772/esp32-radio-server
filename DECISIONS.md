@@ -1324,3 +1324,39 @@ Wiedergabe eine Pause, um gleichzeitige TLS-Verbindungen zu vermeiden.
 der Zugriff auf die letzte Seite. Der Nutzer muss nach einem Wechsel
 die aktuelle Liste öffnen. Die Formatprüfung ist eine Vorauswahl.
 Die tatsächliche Abspielbarkeit hängt vom Stream ab.
+
+## D-060 · 4b · Mehr RAM für die Zertifikatsprüfung
+
+*Bestätigt* auf 0.6.0 nach rund 62 Minuten Laufzeit im Leerlauf bei
+der Messung. Beide API-Server scheiterten bei der Zertifikatsprüfung
+mit PSA −141. Vor dem Verbindungsaufbau waren 52.564 Byte für malloc
+frei, größter Block 25.588 Byte. Speicherknappheit ist *plausibel*.
+
+Statt die TLS-Prüfung zu ändern oder regelmäßig neu zu starten,
+speichert StationStore URLs und Logos bedarfsgerecht als Strings.
+Der NVS-Text und die Anzahl möglicher Sender bleiben gleich.
+Der SlimProto-Puffer umfasst Kopf, maximale Nutzlast und einen
+TCP-Leseblock. Vor jedem weiteren Lesen leert der Parser alle
+vollständigen Frames. Das spart statisches RAM. Die dynamischen
+Felder benötigen abhängig vom Inhalt Heap und können fragmentieren.
+
+## D-061 · 4b · Fehlender Audiofortschritt am Proxy
+
+*Bestätigt* in TEST_REPORT §16 sind zwei Stillstände bei weiterhin
+aktivem SlimProto. Eine reine Prüfung der TCP-Verbindung oder von
+PLAYING erkennt diesen Fall nicht. Ein reiner Upstream-Neuaufbau
+würde den möglicherweise blockierten Radio-Socket beibehalten.
+
+**Entscheidung** – Zeit seit dem letzten erfolgreichen Audioschreiben
+ab Eintritt in die Datenphase messen. 20 s sind ein gewählter Grenzwert,
+kein Geräteparameter. Kurze Flusskontrolle und vorübergehende
+Ressourcenfehler tolerieren, dauerhafte Schreibfehler sofort behandeln.
+Bei Zeitüberschreitung mit oder ohne wartende Daten beide Verbindungen
+schließen und den vorhandenen Controller zur Wiederaufnahme nutzen.
+Ein vom Radio geschlossener Kanal bleibt im bisherigen Stopppfad.
+
+**Folgen** – Höchstens fünf durch diese Überwachung ausgelöste
+Neustarts pro manuellem Start, unabhängig von zwischenzeitlichem STMs.
+Normale Verbindungsversuche des Controllers und Upstream-Retries
+haben eigene Grenzen. Eine längere legitime Sendepause kann einen
+Neustart auslösen. Protokolliert werden Dauer, Puffer und errno.

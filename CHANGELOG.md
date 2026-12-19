@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## 2026-12-19 · 4b · 0.6.2
+
+- StreamProgress überwacht den Audiofortschritt und begrenzt automatische
+  Neustarts nach Stillstand auf fünf pro manuellem Start.
+- Proxy unterscheidet Flusskontrolle, Socketfehler und fehlende Audiodaten.
+  Protokolliert Dauer, Pufferstand und errno beim Auslösen.
+- Hosttests und Vergleichsmessungen am ESP32 ergänzt (TEST_REPORT §17).
+
+## 2026-12-18 · 4b · Langzeitprüfung
+
+- Zwei HTTPS-Läufe mit reproduzierbarem Stillstand und erfolgreiche
+  Radio-Browser-Seitenwechsel dokumentiert. Keine Änderung der Firmware.
+
+## 2026-12-18 · 4b · 0.6.1
+
+- Statischen Speicher für die TLS-Suche freigemacht. Sender- und Logo-URLs
+  belegen bedarfsgerecht Speicher. SlimProto-Puffer am Leseblock ausgerichtet.
+- DNS/TLS-Verbindungsfehler im Radiomenü kenntlich gemacht. Zertifikatsprüfung
+  unverändert. Grenztest für fragmentierte SlimProto-Frames ergänzt.
+
 ## 2026-12-18 · GitHub-Ausgabe 4b
 
 - WLAN-Adressen, lokale Benutzerpfade und eine Geräteadresse im Test

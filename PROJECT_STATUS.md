@@ -1,8 +1,37 @@
 # Projektstatus – ESP32 Radio Server
 
-Stand 18.12.2026 · Etappe 4b · Firmware `0.6.0-stage04b` · D-059
+Stand 19.12.2026 · Etappe 4b · Firmware `0.6.2-stage04b` · D-061
 
-## Radio Browser im Menü
+## Langzeittest 0.6.2
+
+*Bestätigt* · Kompiliert und geflasht. 1.365 C++-Prüfungen und 25
+Python-Tests bestanden. 103 Radio und 1HITS jeweils eine Stunde
+mit TX-Zuwachs in allen Zehnsekundenintervallen. Acht erfolgreiche
+Radio-Browser-Abrufe über de1. Siehe TEST_REPORT §17.
+
+Die neue Überwachung erkennt anhaltend fehlenden Audiofortschritt
+nach 20 s sowie dauerhafte Socketfehler unmittelbar. Bis zu fünf
+Wiederanläufe pro manuellem Start. *Offen* ist ein kontrollierter
+Hardwaretest der Wiederaufnahme. Beide Läufe blieben störungsfrei
+im Rahmen der Messauflösung.
+
+## Langzeittest 0.6.1 · 18.12.2026
+
+*Bestätigt* auf Hardware, siehe TEST_REPORT §16. Sechs Seitenabrufe
+über de1 nach mehr als acht Stunden Betriebszeit erfolgreich. Der
+HTTPS-Proxy blieb bei 103 Radio in beiden Läufen stehen, obwohl PLAYING
+angezeigt wurde. Keine automatische Erholung bis zum manuellen Stopp.
+Die begrenzte Wiederherstellung kam mit 0.6.2 hinzu.
+
+## Wartung 0.6.1
+
+*Bestätigt* · PSA −141 auf 0.6.0 reproduziert. 0.6.1 kompiliert und
+geflasht, 20.832 Byte weniger statischer RAM. 1.345 C++-Prüfungen,
+25 Python-Tests und neun API-Abrufe vom ESP32 erfolgreich, auch nach
+HTTPS-Wiedergabe. Details in TEST_REPORT §15.
+
+
+## Radio Browser im Menü und Ausgangsstand 0.6.0
 
 Unter **Internetradio → Radio Browser** eine Liste und einen Sender wählen.
 Für freie Suchbegriffe seriell suchen und am Radio **Letzte Suche** öffnen.
@@ -81,8 +110,7 @@ Der letzte Befehl erzeugt nur einen Build. Das Skript nutzt die lokale,
 ignorierte `firmware/include/Secrets.h`, ersatzweise die Vorlage.
 Die API-Tests sind in [TEST_REPORT §13](docs/TEST_REPORT.md) beschrieben.
 
-**Empfehlung:** Den finalen Stand in einem separaten HTTPS-Dauerlauf
-mit anschließender Suche und erneutem Senderwechsel absichern.
+**Nächster Schritt** · Wiederanlauf bei kontrolliertem Streamausfall am Gerät prüfen.
 
-**GitHub-Ausgabe** · 18.12.2026 · Bereinigter Stand 4b ohne lokale
+**GitHub-Ausgabe** · 19.12.2026 · Bereinigter Stand 4b ohne lokale
 Git-Historie, ohne Lizenz, alle Rechte vorbehalten (D-006).

@@ -1,5 +1,5 @@
 # Logitech Radio MiniServer
-> GitHub-Ausgabe des lokalen Stands 2a027d0 (4b). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
+> GitHub-Ausgabe des lokalen Stands 8d0b6ac (4b, Firmware 0.6.2). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
 
 Ein eigenes, minimales Server-Projekt für das **Logitech Squeezebox Radio**
 und dessen baugleiches Schwestermodell **UE Smart Radio**.

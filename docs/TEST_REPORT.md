@@ -1226,3 +1226,115 @@ auf 1.113.413 Byte. Heap-Minimum 54.304 Byte. 18 lokale Einträge und
 Auswahl soma-groovesalad-mp3 vor und nach dem Test, Lautstärke auf 6
 zurückgestellt. Neue Suche bei laufendem Stream korrekt gesperrt.
 Offen sind Langzeittest, subjektiver Ton und Ursachenanalyse der Abbrüche.
+
+## 15 Radio Browser 4b · PSA −141
+
+*Bestätigt* am 18.12.2026 per COM4 mit verbundenem Radio im Leerlauf.
+0.6.0 lieferte bei COUNTRY DE und TOP jeweils auf de1 und fi1 PSA −141
+bei der Zertifikatsprüfung. Vor TLS 52.564 Byte malloc-frei, größter
+Block 25.588 Byte. Eine spätere Jazz-Suche gelang noch mit der alten
+Firmware bei 68.692 Byte frei. Die Störung war zeitweise reproduzierbar.
+
+0.6.1 · Arduino CLI NodeMCU-32S erfolgreich, 1.289.999 Byte Programm,
+82.572 Byte globale Variablen (20.832 Byte weniger, keine Aussage über
+den tatsächlichen Heap-Gewinn). C++ 1.345 Prüfungen ohne Fehler einschließlich
+maximalem fragmentiertem Frame mit Folgeframe. Python 25/25.
+
+*Bestätigt auf dem ESP32* · Upload mit Hashprüfung und Versionsabfrage,
+Radio verbunden. Über COM4 lieferten DE, NEXT, PREV, TOP und die Suche
+nach Groove Salad jeweils zehn Treffer. Groove Salad 2 über HTTPS-Proxy
+erreichte STAT STMs, Titel und 668.861 Byte TX vor STOP. Unmittelbar
+danach gelangen TOP, DE, NEXT und PREV erneut mit je zehn Treffern.
+Vor diesen vier TLS-Aufbauten jeweils 88.304 Byte malloc-frei und
+38.900 Byte größter Block. Alle neun Abrufe liefen über de1.
+Lokale Auswahl unverändert, 18 Sender, Lautstärke 6. *Offen* bleiben
+fi1 auf 0.6.1 und eine Wiederholung nach längerer Betriebszeit.
+
+Zwei weitere, vom PC simulierte Menüanfragen an den ESP32 über
+`/cometd` mit `radios items` und `menu:rb.fr` bzw. `menu:rb.de`
+wurden bestätigt. INFO meldete danach FR bzw. DE, der Player blieb
+verbunden. Dies prüft die Menülogik, nicht die Anzeige am Radio.
+
+## 16 Langzeittest 0.6.1 · 18.12.2026
+
+**Ergebnis** – Eine Stunde unterbrechungsfreie HTTPS-Wiedergabe ist
+*nicht bestanden*. Testgerät mit Originalfirmware und ESP32 an COM4.
+Keine akustische Messung. Die folgenden Werte stammen aus SCPI und den
+seriellen Systemmeldungen. Kein Flash, kein Reset und kein WLAN-Eingriff.
+
+**Ausgangslage** – *Bestätigt* rund 8 h 34 min ESP32-Laufzeit vor dem
+Test, ein bereits gezählter SlimProto-Abbruch. Das ist keine Aussage über
+die Wiedergabedauer vor Messbeginn. 21 RADIO DIJON lief direkt über HTTP.
+Nach STOP lieferten NEXT und PREV je zehn Treffer (FR, Offset 40 und 30).
+
+**Lauf 1** – 103 Radio, HTTPS-Proxy, MP3. Alle 30 s TX, Zustand, RECON
+und Heap geprüft. Nach 30 min 29.448.728 Byte TX. Nach 35 min waren
+zwei Messintervalle ohne TX-Zuwachs erreicht. Alle 420 ausgewerteten
+Systemmeldungen zeigten PLAYING. Keine neuen SlimProto-Abbrüche.
+In den Kontrollmessungen blieben TX 32.999.398, RX 33.001.111 und
+Puffer 1.024 von 16.384 Byte konstant. RECON blieb 0, STAT STMt kam
+weiter an. Heap-Minimum 65.704 Byte. Keine automatische Erholung bis
+zum manuellen STOP. NEXT und PREV danach erfolgreich, erneut je zehn
+Treffer. RADIO:PLAY 4 startete denselben Stream ohne ESP32-Neustart.
+
+**Einordnung** – *Bestätigt am Code* in StreamProxy.cpp. Bei einem
+Schreibergebnis von null verlässt pollStream die Schleife vor dem
+nächsten Upstream-Lesen. writeRadioNonBlocking fasst fehlende
+Schreibbereitschaft und Socketfehler zu null zusammen. Ein dauerhaft
+blockierter Ausgang ist *plausibel*. Der genaue Auslöser ist *unbelegt*.
+Für die Diagnose als Nächstes Rückgabewert, errno und Zeit seit dem
+letzten erfolgreichen Schreiben erfassen. PLAYING allein reicht als
+Testkriterium nicht aus.
+
+**Lauf 2** – Derselbe Sender, 25 min, 51 Messpunkte. Bei Minute 20
+19.395.924 Byte TX. Bei 24:30 und 25:00 jeweils kein Zuwachs gegenüber
+der vorherigen Messung. TX 23.053.016, RX 23.054.729, Puffer 1.024 von
+16.384 Byte. Zwei weitere Kontrollmessungen unverändert, RECON 0.
+Alle 300 Systemmeldungen zeigten PLAYING. Keine neuen SlimProto-Abbrüche.
+Heap-Minimum 62.860 Byte. Die Differenz RX minus TX betrug in beiden
+Läufen 1.713 Byte. RX enthält auch Metadaten und ist nicht direkt
+mit der Pufferfüllung gleichzusetzen.
+
+**Abschluss** – Nach STOP erneut NEXT und PREV erfolgreich. Insgesamt
+sechs von sechs Seitenabrufen über de1 mit jeweils zehn Treffern, ohne
+PSA −141. Vor dem letzten TLS-Aufbau 88.068 Byte malloc-frei, größter
+Block 38.900 Byte. ESP32-Laufzeit zuletzt rund 9 h 38 min. Ausgangssender
+21 RADIO DIJON wieder gestartet, STAT STMs und PLAYING bestätigt.
+Lautstärke 6, 18 lokale Sender, lokale Auswahl unverändert. Keine
+Verallgemeinerung auf andere HTTPS-Sender oder fi1. Softwaretests
+unverändert bestanden (1.345 C++-Prüfungen, 25 Python-Tests).
+
+## 17 Stillstandserkennung und Dauerlauf 0.6.2 · 18./19.12.2026
+
+*Bestätigt, Software* · 25 Python-Tests und 1.365 C++-Prüfungen
+bestanden. Die neuen Hosttests simulieren Flusskontrolle, Fehlercodes,
+das 20-s-Limit, Zeitüberlauf, begrenzte Wiederanläufe sowie den
+Übergang zum Controller und Stopp. Kein echter TCP-Fehler im Hosttest.
+
+*Bestätigt, Build* · Arduino CLI NodeMCU-32S, 1.290.443 Byte Programm,
+82.572 Byte globale Variablen. Upload an COM4 per Hash und IDN geprüft.
+
+*Hardware* · Je 60 Minuten überwachen, TX, Zustand, RECON und Heap
+alle zehn Sekunden abfragen. Zusätzlich Systemmeldungen auswerten.
+Vor und nach der Wiedergabe über FR und Seitenwechsel die API prüfen.
+Die TX-Werte sind kumulativ seit Streamstart, einschließlich Anlaufzeit.
+Sie messen den Transport zum Radio, nicht den hörbaren Ton.
+
+| Sender | TX erster → letzter Messpunkt (Byte) | Heap in Systemmeldungen (Byte) | Intervalle mit TX-Zuwachs |
+|---|---:|---:|---:|
+| 103 Radio | 207.276 → 57.806.708 | 78.544–87.004 | 360/360 |
+| 1HITS | 700.203 → 144.702.155 | 77.960–86.808 | 360/360 |
+
+*Bestätigt* · In beiden Läufen jeweils 720 Systemmeldungen mit PLAYING.
+Keine gezählte SlimProto-Trennung, kein beobachteter Reset, kein
+Wiederanlauf. Das Heap-Minimum lag bei 61.132 Byte. Acht erfolgreiche
+Seitenabrufe über de1 (FR plus dreimal NEXT vor dem ersten Lauf, danach
+je NEXT und PREV pro Lauf). Anschließend wieder 21 RADIO DIJON, STMs
+und PLAYING, 18 gespeicherte Sender, lokale Auswahl unverändert.
+Lautstärke anfangs 6, zuletzt 2, Ursache unbekannt, nicht angehoben.
+
+*Offen* · Die Fehlerbehandlung musste nicht eingreifen. Ein echter
+Stillstand mit anschließender Wiederaufnahme am Gerät ist daher noch
+nicht belegt. Kürzere Aussetzer innerhalb eines Intervalls sind möglich.
+Nächster Test mit kontrolliert stockender Quelle und anschließendem
+Stopp während einer geplanten Wiederverbindung.

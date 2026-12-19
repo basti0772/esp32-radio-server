@@ -80,6 +80,8 @@ std::string browse(RadioBrowserClient& b, const std::string& menu,
         if (busy) return message("Für neue Suche zuerst Pause drücken");
         char response[1600];
         const char* error=b.command(cmd,arg,response);
+        if (error && !std::strcmp(error,"DNS or TLS connect failed"))
+            return message("Sichere Verbindung fehlgeschlagen (DNS/TLS)");
         if (error) return message(!std::strcmp(error,"No next page")
             ? "Keine weiteren Sender" : "Suche fehlgeschlagen. Bitte erneut versuchen.");
     }

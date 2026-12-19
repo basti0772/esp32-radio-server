@@ -16,6 +16,7 @@
 #include "PlayerSession.h"
 #include "ScpiCommands.h"
 #include "RadioBrowserMenu.h"
+#include "StreamProgress.h"
 #include "StationStore.h"
 #include "SlimProtoParser.h"
 #include "StreamResolver.h"
@@ -282,6 +283,16 @@ void testParserFraming() {
         slimproto::Frame out;
         CHECK(!p2.next(out));
         CHECK(!p2.error());
+        // Bis auf das letzte Byte komplett, danach ein voller Leseblock.
+        std::vector<uint8_t> body(maxLen-1, 0x41);
+        CHECK(p2.feed(body.data(), body.size()));
+        CHECK(!p2.next(out));
+        std::vector<uint8_t> more(slimproto::kReadChunk, 0);
+        more[0] = 0x42;
+        std::memcpy(more.data()+1, "STAT", 4);
+        CHECK(p2.feed(more.data(), more.size()));
+        CHECK(p2.next(out) && out.payloadLen==maxLen && out.payload[maxLen-1]==0x42);
+        CHECK(p2.next(out) && !std::strcmp(out.opcode,"STAT"));
     }
     // Pufferueberlauf: ein Chunk groesser als der Gesamtpuffer.
     {
@@ -1561,7 +1572,7 @@ void testStationStore() {
     CHECK(store.count() == 10);
     CHECK(store.at(0) != nullptr);
     CHECK_STREQ(store.at(0)->id, "soma-groovesalad-mp3");
-    CHECK_STREQ(store.at(0)->url, "http://ice1.somafm.com/groovesalad-128-mp3");
+    CHECK_STREQ(store.at(0)->url.c_str(), "http://ice1.somafm.com/groovesalad-128-mp3");
     CHECK(store.at(0)->format == 'm');
     CHECK(store.at(9) != nullptr);
     CHECK(store.at(10) == nullptr);
@@ -1697,7 +1708,7 @@ void testStationStore() {
     CHECK_STREQ(lc->expectedContentType, "audio/aac");
     CHECK(lc->playlistKind == streamresolver::StreamKind::kDirectAudio);
     CHECK(lc->metadataExpected);
-    CHECK_STREQ(lc->logoUrl, "https://example.test/logo.png");
+    CHECK_STREQ(lc->logoUrl.c_str(), "https://example.test/logo.png");
     CHECK(lc->lastStatus[0] == '\0');  // dynamischer Status nicht gespeichert
     const stationstore::StationEntry* loadedDlf =
         loaded.findById("dlf-mp3");
@@ -1743,7 +1754,7 @@ void testStationStore() {
     CHECK(legacyEntry->playlistKind ==
           streamresolver::StreamKind::kUnknown);
     CHECK(!legacyEntry->metadataExpected);
-    CHECK(legacyEntry->logoUrl[0] == '\0');
+    CHECK(legacyEntry->logoUrl.empty());
     CHECK_STREQ(legacy.currentId(), savedId);
 }
 
@@ -2181,6 +2192,39 @@ struct BrowserFixture : rb::Transport {
     }
 };
 
+void testStreamProgress() {
+    using namespace streamprogress;
+    Monitor guard;
+    const uint32_t start = UINT32_MAX-5000u;
+    guard.progress(start);
+    CHECK(guard.check(start+19999u,true,EAGAIN)==Result::running);
+    CHECK(guard.check(start+20000u,true,0)==Result::blocked);
+    CHECK(guard.check(start+20000u,false,0)==Result::silent);
+    guard.progress(start+20000u);
+    CHECK(guard.check(start+20001u,true,EINTR)==Result::running);
+    CHECK(guard.check(start+20002u,true,ENOBUFS)==Result::running);
+    CHECK(guard.check(start+20003u,true,ECONNRESET)==Result::socketError);
+    CHECK(guard.check(start+20003u,true,EBADF)==Result::socketError);
+    CHECK(!guard.allowRestart(false));
+    for (unsigned i=0; i<5; ++i) {
+        guard.progress(i*30000);
+        CHECK(guard.allowRestart(true));
+    }
+    CHECK(!guard.allowRestart(true));
+    guard.manualStart();
+    CHECK(guard.allowRestart(true));
+    PlaybackController pc;
+    CHECK(pc.setStation("Test","https://radio.test/live",'m',0));
+    CHECK(pc.beginPlay(100));
+    pc.markPlaying();
+    const bool retry=guard.allowRestart(pc.active());
+    pc.fail("Proxy: Radio-Schreiben blockiert",playerror::kProxy);
+    CHECK(pc.scheduleReconnect(20100,retry));
+    CHECK(pc.poll(21100,10000)==PlayAction::kReconnect);
+    pc.requestStop();
+    CHECK(!pc.reconnectDue(22000));
+}
+
 void testRadioBrowserMenu() {
     BrowserFixture io;
     rb::RadioBrowserClient b(io,{2,0,1000,2000});
@@ -2335,6 +2379,7 @@ int replayBrowser(const char* file) {
 int main(int argc, char** argv) {
     if (argc==3 && !std::strcmp(argv[1],"--radio-response")) return replayBrowser(argv[2]);
     testRadioBrowserMenu();
+    testStreamProgress();
     testRadioBrowser();
     testDiscovery();
     testParserFraming();

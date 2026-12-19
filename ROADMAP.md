@@ -335,6 +335,13 @@ NVS und Gerätemenüs bleiben unverändert. Kein weiteres Verzeichnis.
 - Hosttests, ESP32-Build, dokumentierte Bedienung und getrennte
   Hardwareprüfung nach Freigabe.
 - Commit: `Stage 04b - Radio Browser station playback`.
+- Wartung des veröffentlichten Stands 4b bei PSA −141. Regressionstest
+  der Suche mit verbundenem Player und nach mehreren Seitenwechseln.
+  Commit `Fix Radio Browser TLS memory pressure on ESP32`.
+- Langzeitprüfung 0.6.1 dokumentieren. Commit `Document Radio Browser and HTTPS endurance tests`.
+- Wartung 0.6.2 · Stillstand erkennen, Socketfehler unterscheiden,
+  Wiederanläufe begrenzen und HTTPS-Dauerlauf mit zwei Anbietern prüfen.
+  Commit `Recover stalled ESP32 proxy streams with bounded retries`.
 
 ## Etappe 4 – SlimProto-Grundlagen (Python, historisch, siehe D-019)
 
