@@ -1428,3 +1428,22 @@ Die Bedienung erfolgt ausschließlich über den CometD-Anfragekanal der
 aktiven SlimProto-Gegenstelle. Der IP-Vergleich ist keine kryptografische
 Authentifizierung. Einsatz im vertrauten Heimnetz. Keine Änderung der
 Radio-Firmware, kein neuer Dienst und keine zusätzliche Bibliothek.
+
+## D-066 · 19.12.2026 · Flash-Aufteilung für 4g
+
+*Bestätigt* · ESP32 mit 4 MiB, bisher 9.329 Byte Programmreserve.
+WLAN-Profil, Sender und Stationstasten nutzen Preferences in NVS.
+Das reservierte SPIFFS war vollständig leer. Keine Änderung der
+Logitech-Firmware und kein Zugriff auf das Radio für die Umstellung nötig.
+
+Das Profil min_spiffs aus dem installierten ESP32-Core 4.0.0 erhält
+beide App-Slots und vergrößert jeden um 655.360 Byte. Ein Layout mit
+nur einem Slot würde spätere OTA-Updates erschweren. Eine eigene
+Partitionstabelle wäre zusätzlich zu pflegen. Die Verschiebung von
+SPIFFS erfordert auf anderen Geräten vorab eine Prüfung auf Nutzdaten.
+OTA selbst ist weiterhin nicht implementiert.
+
+Web-UI bleibt aus. Debug-Aufrufe über LOGD werden im Info-Build
+wegoptimiert, ausführliche Diagnose bleibt über Neubau verfügbar.
+Die genutzten Netzwerk- und TLS-Bibliotheken bleiben erhalten.
+Der größere Flash-Bereich erweitert den Laufzeit-Heap nicht.

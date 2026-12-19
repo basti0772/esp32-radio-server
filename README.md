@@ -1,5 +1,5 @@
 # Logitech Radio MiniServer
-> GitHub-Ausgabe des lokalen Stands 8d0b6ac (4b, Firmware 0.6.2). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
+> GitHub-Ausgabe des lokalen Stands 2d71b63 (4g, Firmware 0.10.0). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
 
 Ein eigenes, minimales Server-Projekt für das **Logitech Squeezebox Radio**
 und dessen baugleiches Schwestermodell **UE Smart Radio**.
@@ -8,7 +8,7 @@ Ziel ist ein kleiner, lokal betriebener Server, der das Radio ohne
 Logitech-/Lyrion-Cloud nutzbar macht: Discovery, SlimProto, Internetradio-
 Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 
-> **Stand 4e** · [Projektstatus](PROJECT_STATUS.md) und
+> **Stand 4g** · [Projektstatus](PROJECT_STATUS.md) und
 > [serielle Radio-Browser-Suche](docs/SCPI_COMMANDS.md#radio-browser).
 > Die Web-Bedienseite ist im aktuellen Build deaktiviert
 > (`kWebUiEnabled = false`). Das Radiomenü und SCPI bleiben verfügbar.
@@ -65,6 +65,7 @@ Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 | 4c | Bis zu 50 Sender pro Liste, API-Abruf in Zehnerblöcken | Arduino/ESP32 |
 | 4d | [WLAN über USB einrichten](docs/SCPI_COMMANDS.md#wlan) | Arduino/ESP32 |
 | 4e | [Stationstasten 1–6](#stationstasten) | Arduino/ESP32 |
+| 4g | [Neue Flash-Aufteilung ab 4g](firmware/README.md#flash-aufteilung-ab-4g) | Arduino/ESP32 |
 | 8 | Web-UI, WLAN, Persistenz, OTA | ESP32 + Web |
 
 ## Dokumentation lesen

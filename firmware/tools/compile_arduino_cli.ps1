@@ -27,7 +27,11 @@ $srcDir = Join-Path $firmware 'src'
 $sketch = Join-Path $env:TEMP 'ESP32RadioServerSketch'
 $build = Join-Path $env:TEMP 'ESP32RadioServerBuild'
 
-if (Test-Path $sketch) { Remove-Item $sketch -Recurse -Force }
+if (Test-Path $sketch) {
+    $workspace = Join-Path $env:TEMP ('radio-' + [guid]::NewGuid())
+    $sketch = Join-Path $workspace 'ESP32RadioServerSketch'
+    $build = Join-Path $workspace 'ESP32RadioServerBuild'
+}
 New-Item -ItemType Directory -Force -Path $sketch | Out-Null
 Copy-Item (Join-Path $srcDir '*') $sketch -Recurse -Force
 Copy-Item (Join-Path $firmware 'include\Config.h') $sketch -Force
@@ -49,10 +53,30 @@ Set-Content -Path (Join-Path $sketch 'ESP32RadioServerSketch.ino') -Encoding asc
 )
 
 $fqbn = 'esp32:esp32:nodemcu-32s'
-& $cli.Source compile --fqbn $fqbn --output-dir $build $sketch
+# NodeMCU-32S has no PartitionScheme menu. Select the core's 4 MiB
+# min_spiffs profile and match the CLI size check to each 0x1e0000 slot.
+& $cli.Source compile --fqbn $fqbn --build-property 'build.partitions=min_spiffs' --build-property 'upload.maximum_size=1966080' --output-dir $build $sketch
 $code = $LASTEXITCODE
 Write-Output "Compile ExitCode: $code"
 if ($code -ne 0) { exit $code }
+
+# Fail closed if a core update or a board override changes the generated layout.
+$table = [IO.File]::ReadAllBytes((Join-Path $build 'ESP32RadioServerSketch.ino.partitions.bin'))
+$layout = @(
+    'nvs:1:2:9000:5000', 'otadata:1:0:E000:2000',
+    'app0:0:16:10000:1E0000', 'app1:0:17:1F0000:1E0000',
+    'spiffs:1:130:3D0000:20000', 'coredump:1:3:3F0000:10000'
+)
+for ($i=0; $i -lt $layout.Count; $i++) {
+    $p = 32 * $i
+    $name = [Text.Encoding]::ASCII.GetString($table,$p+12,16).TrimEnd([char]0)
+    $entry = '{0}:{1}:{2}:{3:X}:{4:X}' -f $name,$table[$p+2],$table[$p+3],
+        [BitConverter]::ToUInt32($table,$p+4),[BitConverter]::ToUInt32($table,$p+8)
+    if ([BitConverter]::ToUInt16($table,$p) -ne 0x50AA -or $entry -cne $layout[$i]) {
+        throw "Unexpected partition $entry"
+    }
+}
+Write-Output 'Verified min_spiffs layout (4 MiB)'
 
 if ($Upload) {
     if ([string]::IsNullOrWhiteSpace($Port)) {

@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-19 · 4g · 0.10.0
+
+- Arduino CLI und PlatformIO auf min_spiffs für 4 MiB umgestellt.
+  Buildskript prüft die Partitionstabelle und schont bestehende Sketch-Verzeichnisse.
+- Standardprotokollierung auf Info reduziert. Debug per Neubau verfügbar.
+  Web-UI bleibt aus. Anleitung zur Migration und Speichervergleich ergänzt.
+
 ## 2026-12-19 · 4e · 0.9.0
 
 - Sechs Stationstasten direkt am Radio belegen und abrufen. Der ESP32

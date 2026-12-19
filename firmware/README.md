@@ -1,8 +1,29 @@
 # firmware/ – ESP32 Radio Server
 
-Aktuell ist Etappe 4a mit [Radio Browser per SCPI](../docs/SCPI_COMMANDS.md#radio-browser).
+Aktuell ist Etappe 4g mit [Radio Browser per SCPI](../docs/SCPI_COMMANDS.md#radio-browser).
 Die Firmware umfasst außerdem die lokalen Sender und Menüs aus 3c sowie
 den HTTPS-Proxy aus 3d. Build und Teststand siehe [PROJECT_STATUS.md](../PROJECT_STATUS.md).
+
+## Flash-Aufteilung ab 4g
+
+Voraussetzung ist ein ESP32 mit 4 MiB Flash. Das Buildskript verwendet
+das Core-Profil `min_spiffs` und prüft die Partitionstabelle im Build.
+PlatformIO ist für dasselbe Profil konfiguriert. Bei manuellen Builds
+mit der Arduino CLI beide Optionen an `compile` übergeben
+
+```text
+--build-property build.partitions=min_spiffs --build-property upload.maximum_size=1966080
+```
+
+Vor der Umstellung das bisherige Layout prüfen und etwaige SPIFFS-Daten
+extern sichern. SPIFFS verschiebt sich und schrumpft auf 128 KiB.
+Diese Firmware nutzt dafür keinen Speicher. Beim Wechsel vom bisherigen
+Standardprofil bleibt NVS an derselben Stelle. Per USB einschließlich
+Partitionstabelle flashen, ohne vollständiges Löschen. Ein reines
+Anwendungsupdate reicht für die Migration nicht aus.
+
+Debug-Ausgaben bei Bedarf mit `kDefaultLogLevel = 3` in
+`include/Config.h` und neuem Build aktivieren. Voreinstellung ist Info (2).
 
 ## Ausgangspunkt der Etappen 3a/3b
 

@@ -17,7 +17,7 @@ constexpr const char* kServerName = "ESP32 Radio Server";
 constexpr const char* kRadioCompatibleVersion = "7.999.999";
 
 // Eigene Firmwareversion des ESP32-Servers (nur fuer Log/HTTP-Info).
-constexpr const char* kFirmwareVersion = "0.9.0-stage04e";
+constexpr const char* kFirmwareVersion = "0.10.0-stage04g";
 // Treffer je Seite, Startoffset, Verbindungs- und Lesezeit in ms.
 constexpr rb::Options kRadioBrowser{10, 0, 4500, 6000};
 // 4a: Web-Bedienseite aus, CometD und JSON-RPC bleiben aktiv.
@@ -71,7 +71,7 @@ constexpr uint16_t kHttpPort = 9000;        // TCP, HTTP/CometD/JSON-RPC
 constexpr unsigned long kSerialBaud = 115200;
 
 // Log-Level: 0=Error, 1=Warn, 2=Info, 3=Debug (siehe Logger.h).
-constexpr uint8_t kDefaultLogLevel = 3;
+constexpr uint8_t kDefaultLogLevel = 2;
 
 // Wiederverbindungsintervall des WLANs im Fehlerfall (Millisekunden).
 // Bewusst lang: Ein laufender Verbindungsaufbau (Scanning/Auth/DHCP)

@@ -371,6 +371,21 @@ Ziel und Abnahme nach Nutzerauftrag vom 19.12.2026
 
 Commit-Titel `Stage 04e - Assign and recall station presets on the radio`
 
+## Etappe 4g – Flash-Speicher optimieren (auf Nutzerwunsch vor 4f)
+
+- Flash und bisherige Aufteilung am ESP32 prüfen. Mindestens 500 KB
+  zusätzlichen Programmplatz ohne Hardwarewechsel bereitstellen.
+- NVS für WLAN, Sender und Favoriten erhalten. Debug-Ausgaben reduzieren,
+  Web-UI ausgeschaltet lassen und die Radio-Firmware unverändert lassen.
+- Build, Flash, Überprüfung der Partitionen und Funktionstest dokumentieren.
+
+Commit-Titel `Stage 04g - Expand ESP32 application slots and reduce debug logging`
+
+## Etappe 4f – Stabilität und Gerätetest (zurückgestellt)
+
+Tasten, Anzeige, Wiederverbindung und Speicherverlauf am Radio prüfen.
+Den abgebrochenen 24-Stunden-Lauf nur nach neuem Auftrag starten.
+
 ## Etappe 4 – SlimProto-Grundlagen (Python, historisch, siehe D-019)
 
 **Ziel:** TCP-Verbindung auf Port 3483, HELO-Parsing und grundlegende

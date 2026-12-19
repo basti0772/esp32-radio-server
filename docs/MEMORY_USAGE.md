@@ -1,4 +1,19 @@
-# MEMORY_USAGE – Speicher- und Ressourcenwerte (Etappen 3a–4d)
+# MEMORY_USAGE – Speicher- und Ressourcenwerte (Etappen 3a–4g)
+
+## 4g · 19.12.2026
+
+*Bestätigt* durch die Arduino-CLI-Builds für NodeMCU-32S.
+
+| Version | Profil | App-Slot | Programm | Frei pro Slot | Globale Variablen |
+|---|---|---:|---:|---:|---:|
+| 0.9.0 | default | 1.310.720 | 1.301.391 | 9.329 | 86.420 |
+| 0.10.0 | min_spiffs | 1.966.080 | 1.300.087 | 665.993 | 86.420 |
+
+Alle Werte in Byte. Die Reserve wächst um 656.664 Byte. Beide App-Slots
+sind einzeln nutzbar, ihre Kapazitäten werden nicht addiert. SPIFFS
+schrumpft von 1.441.792 auf 131.072 Byte. NVS bleibt bei 0x9000 mit
+20.480 Byte. Auch otadata und coredump behalten Lage und Größe.
+Keine zusätzliche RAM-Kapazität. Migration siehe [Buildhinweise](../firmware/README.md#flash-aufteilung-ab-4g).
 
 ## 4b bis 4d · 18./19.12.2026
 

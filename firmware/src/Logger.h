@@ -4,6 +4,7 @@
 // Format: [<ms seit Boot>] [<TAG>] <Nachricht>. Passwoerter werden nie
 // geloggt (Aufrufer-Verantwortung, WifiManager haelt sich daran).
 #include <Arduino.h>
+#include "Config.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -35,4 +36,5 @@ class Logger {
 #define LOGE(tag, ...) Logger::log(LogLevel::kError, tag, __VA_ARGS__)
 #define LOGW(tag, ...) Logger::log(LogLevel::kWarn, tag, __VA_ARGS__)
 #define LOGI(tag, ...) Logger::log(LogLevel::kInfo, tag, __VA_ARGS__)
-#define LOGD(tag, ...) Logger::log(LogLevel::kDebug, tag, __VA_ARGS__)
+#define LOGD(tag, ...) do { if (config::kDefaultLogLevel >= 3) \
+    Logger::log(LogLevel::kDebug, tag, __VA_ARGS__); } while (0)

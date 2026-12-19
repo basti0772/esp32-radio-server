@@ -1,6 +1,6 @@
 # STATUS
 
-Stand 19.12.2026 · 4e D-065 geflasht. Tasten 1–6 implementiert. Hosttests und Verbindung bestätigt. Nächster Schritt ist der manuelle Speicher- und Abrufversuch am Radio, siehe TEST_REPORT §21.
+Stand 19.12.2026 · 4g D-066 vorgezogen, geflasht und geprüft (TEST_REPORT §22). 665.993 Byte Programmreserve. Nächster Schritt ist der manuelle Tastentest in 4f. 24-Stunden-Lauf abgebrochen.
 
 **4b – Radio Browser am Radio** · D-059, 0.6.0-stage04b geflasht. Menüabruf und Wiedergabe über HTTPS-Proxy am Gerät bestätigt. Ein Verbindungsabbruch beim ersten SCPI-Lauf, siehe TEST_REPORT §14.
 

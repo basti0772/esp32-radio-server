@@ -1,6 +1,14 @@
 # Projektstatus – ESP32 Radio Server
 
-Stand 19.12.2026 · Etappe 4e · 0.9.0 · D-065
+Stand 19.12.2026 · Etappe 4g · 0.10.0 · D-066
+
+## Flash-Aufteilung
+
+*Bestätigt* · 4 MiB, min_spiffs, 665.993 Byte frei pro App-Slot nach
+Arduino-Build. ESP32 geflasht, Tabelle zurückgelesen, WLAN und Listen
+geprüft, kurze AUTO- und Proxy-Wiedergabe (TEST_REPORT §22).
+4g auf Wunsch vorgezogen. Nächster Schritt ist die zurückgestellte 4f
+mit Tastentest und Anzeigeprüfung. Kein laufender Dauertest.
 
 ## Stationstasten 1–6
 
@@ -17,7 +25,7 @@ mit dem bisherigen Netz über zwei ESP32-Neustarts (TEST_REPORT §20).
 Für den Betrieb ohne PC reicht eine geeignete USB-Stromversorgung.
 ESP32 und Radio benötigen ein gemeinsames erreichbares Netzwerk mit
 Internetzugang, das unabhängig vom PC bereitsteht. Direkter Test mit
-Netzteil offen. Die Web-UI ist aus. 9.329 Byte Programmreserve.
+Netzteil offen. Die Web-UI ist aus.
 
 Anzeigefix für alte Sendernamen enthalten. Statusübertragung am
 ESP32 bestätigt (TEST_REPORT §19 und §20).
@@ -33,7 +41,7 @@ mit Zehnerblöcken. WLAN-Konfiguration und Favoriten bleiben unverändert.
 Python-Tests bestanden. Der ESP32 hat über simulierte CometD-Anfragen
 50 Treffer über fi1 geladen und Treffer 43 abgespielt (TEST_REPORT §18).
 Der Nutzer bestätigte die Anzeige aller 50 Treffer am Radio.
-GitHub enthält 0.6.2. Offen bleibt der kontrollierte Ausfalltest aus 4b.
+Offen bleibt der kontrollierte Ausfalltest aus 4b.
 
 ## Langzeittest 0.6.2
 
@@ -145,5 +153,5 @@ Die API-Tests sind in [TEST_REPORT §13](docs/TEST_REPORT.md) beschrieben.
 
 **Nächster Schritt** · Wiederanlauf bei kontrolliertem Streamausfall am Gerät prüfen.
 
-**GitHub-Ausgabe** · 19.12.2026 · Bereinigter Stand 4b ohne lokale
+**GitHub-Ausgabe** · 19.12.2026 · Bereinigter Stand 4g ohne lokale
 Git-Historie, ohne Lizenz, alle Rechte vorbehalten (D-006).

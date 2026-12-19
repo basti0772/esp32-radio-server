@@ -1418,3 +1418,26 @@ Warteschleife für einen seriellen Monitor. Keine Zugangsdaten im Bericht.
 - *Offen* · Im 140-Sekunden-Messfenster kein Tastenevent protokolliert.
   Anschließend verbunden und IDLE. Speichern, Displaymeldung, hörbarer
   Abruf und Erhalt nach Neustart sind am Gerät noch unbelegt.
+
+## 22. Flash-Aufteilung · 19.12.2026 · 0.10.0-stage04g
+
+- *Bestätigt am PC* · Python 25 Tests bestanden, g++ 1.567 Prüfungen
+  ohne Fehler. Die neue Prüfung im PowerShell-Buildskript wies die
+  bisherige Tabelle bei app0 zurück. Arduino CLI mit ESP32-Core 4.0.0
+  baute und prüfte min_spiffs erfolgreich. Größe siehe MEMORY_USAGE.
+  PlatformIO ist konfiguriert, mangels pio im PATH nicht getestet.
+- *Bestätigt am Gerät* · esptool 5.3.1 an COM4 meldete 4 MB. Die
+  3.072 Byte der bisherigen Partitionstabelle entsprachen dem alten
+  Build. Der gesamte bisherige SPIFFS-Bereich enthielt nur 0xFF.
+  Upload mit Hashprüfung, neue Tabelle ab 0x8000 bytegenau zurückgelesen.
+  Versionsabfrage korrekt, WLAN SAVED mit IP, Radio wieder verbunden.
+  SHA-256-Vergleich (erste 8 Byte) der Antworten auf STAT:LIST? und
+  STAT:FAV:LIST? vor Flash, nach Flash und nach Tests identisch.
+  18 Einträge, gleiche Auswahl. Die Stationstasten haben einen eigenen
+  NVS-Namensraum und wurden dabei nicht einzeln geprüft.
+- *Bestätigt über SCPI* · Je 15 Sekunden auf demselben Sender mit
+  Lautstärke 2 in AUTO und PROXY. Je drei Messungen mit PLAYING,
+  Verbindung 1 und RECON 0. AUTO mit TX 0, Proxy mit 116.963,
+  254.819 und 349.595 Byte TX. Anschließend AUTO und STOPPED.
+  Kein Hörnachweis und kein Langzeittest. Die Firmware des Radios
+  blieb unverändert.
