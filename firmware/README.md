@@ -53,10 +53,9 @@ Default-Sender steht zentral in `Config.h`.
 
 ## Konfiguration
 
-1. `copy include\Secrets.example.h include\Secrets.h` (falls noch nicht
-   vorhanden) und SSID/Passwort des WLANs eintragen, in dem ESP32 und
-   Radio gleichzeitig sind (Router-DHCP). `Secrets.h` ist gitignoriert
-   und wird niemals committet oder geloggt.
+1. Ab 4d WLAN über USB mit [NET:WIFI](../docs/SCPI_COMMANDS.md#wlan)
+   einrichten. Optional bleibt `include/Secrets.h` als lokale Vorgabe
+   nutzbar. ESP32 und Radio müssen im Netz miteinander kommunizieren können.
 2. Geräte-Flash/Passwörter bleiben lokal; feste Werte (Ports, Name
    `ESP32 Radio Server`, Version `7.999.999`) stehen in `Config.h`.
 

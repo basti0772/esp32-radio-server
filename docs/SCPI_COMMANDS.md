@@ -1,10 +1,46 @@
-# SCPI_COMMANDS – Serielle Diagnoseschnittstelle (Etappen 3b–4b)
+# SCPI_COMMANDS – Serielle Diagnoseschnittstelle (Etappen 3b–4d)
 
-Stand: 2026-12-17. Umsetzung: `firmware/src/ScpiCommands.{h,cpp}`
+Stand: 2026-12-19. Umsetzung: `firmware/src/ScpiCommands.{h,cpp}`
 (reiner Parser), Zeilenpump in `firmware/src/main.cpp` (`pollScpi()`).
 Die Schnittstelle läuft auf derselben seriellen Schnittstelle wie die
 System-Logs (115200 Baud). Antworten sind Klartextzeilen (LF); **keine**
-WLAN-Zugangsdaten werden je ausgegeben oder geloggt.
+WLAN-Zugangsdaten werden als Befehlsantwort ausgegeben.
+
+## WLAN
+
+USB mit 115200 Baud, UTF-8 und LF oder CRLF. Nur ein vertrauenswürdiges
+Terminal verwenden. Lokales Echo, Verlauf und Mitschnitt deaktivieren.
+Beide Beispielwerte ersetzen. Jede Zeile einzeln senden und Antwort abwarten.
+
+```text
+NET:WIFI "Mein WLAN","Beispielpasswort"
+NET:WIFI?
+*RST
+```
+
+Nach OK und PENDING startet `*RST` ausschließlich den ESP32 neu.
+Nach dem Verbindungsaufbau `NET:WIFI?` und `NET:IP?` abfragen.
+
+| Profilstatus | Bedeutung |
+|---|---|
+| DEFAULT | Firmware-Vorgabe oder noch kein Profil |
+| PENDING | Neuer Versuch für nächsten Start gespeichert |
+| TESTING | Verbindungstest läuft, Änderungen gesperrt |
+| SAVED | Bestätigtes Profil gespeichert |
+| SAVE_FAILED | Verbunden, Bestätigung konnte nicht gespeichert werden |
+| DEFAULT_PENDING | Nutzerprofil entfernt, Vorgabe ab nächstem Neustart |
+
+SSID 1–32 Byte, Passwort 8–63 Byte, keine Steuerzeichen. Innerhalb
+der Felder ein Anführungszeichen verdoppeln. Kommas und Leerzeichen
+innerhalb der Anführungszeichen bleiben erhalten. Offene WLANs sind
+über diesen Befehl nicht einstellbar. Fehler −101 bei falscher Eingabe,
+−1200 bei Speicherfehler oder laufendem Versuch.
+
+Ohne Verbindung und IP innerhalb von 40 Sekunden startet der ESP32
+erneut mit dem bisherigen Profil. Mit `NET:WIFI:DEFAULT` und anschließend
+`*RST` die gespeicherten WLAN-Profile entfernen und zur Firmware-Vorgabe
+zurückkehren. Ohne Vorgabe bleibt die USB-Konsole erreichbar. Sender und
+Favoriten bleiben erhalten. USB überträgt das Passwort im Klartext.
 
 ## 1. Rahmenbedingungen
 
@@ -120,7 +156,15 @@ zusätzlich in den Funktionstests nach der 15-Minuten-Aufzeichnung
 Am Radio unter **Internetradio → Radio Browser** Top-Sender, Deutschland,
 Frankreich, Kamerun, Französisch oder Jazz öffnen. Mit Weiter und Zurück
 durch die Seiten blättern. Vor einem neuen Abruf im Menü ggf. Pause drücken.
-**Letzte Suche** zeigt die aktuelle Seite, auch nach einer seriellen Suche.
+**Letzte Suche** öffnet die aktuelle Liste, auch nach einer seriellen Suche.
+
+Seit 4c fasst eine Menüseite bis zu 50 Treffer. Das Radio erhält die
+angeforderte Liste nach dem Laden. Weiter und Zurück springen im Menü
+um 50 Positionen. Bei aktiver Wiedergabe sind nur bereits geladene
+Treffer verfügbar. Für weitere Abrufe die Wiedergabe pausieren.
+Seriell bleiben INFO und PLAY auf den ersten Zehnerblock der aktuellen
+Seite begrenzt. NEXT und PREV springen seriell weiterhin um zehn
+Positionen und ersetzen die bisherige Liste.
 
 ```text
 RADIO:SEARCH? "MDR"

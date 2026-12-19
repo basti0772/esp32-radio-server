@@ -1,5 +1,34 @@
 # CHANGELOG
 
+## 2026-12-19 · 4e · 0.9.0
+
+- Sechs Stationstasten direkt am Radio belegen und abrufen. Der ESP32
+  speichert die Zuordnung unabhängig von der Favoritenliste in NVS.
+- Senderlisten um sechs Aktionen und Playerstatus um `preset_loop` ergänzt.
+  Keine neuen Konsolenbefehle oder Webzugriffe.
+
+## 2026-12-19 · 4d · 0.8.0
+
+- WLAN-Profil seriell setzen, Status abfragen und zur lokalen
+  Firmware-Vorgabe zurückkehren. Bestätigung nach Verbindung mit IP,
+  Rückfall nach fehlgeschlagenem Versuch.
+- Automatische WLAN-Speicherung der Bibliothek deaktiviert, Ausgabe
+  des Netzwerknamens aus der Startmeldung entfernt. Eingabepuffer
+  nach Auswertung der Zeile geleert.
+- Anleitung und synthetische Tests für die Konsole ergänzt.
+
+## 2026-12-19 · 4c · 0.7.1
+
+- Playerstatus nach Wiederverbindung ergänzt. Senderwechsel, Ende der
+  Startphase und Titelwechsel aktualisieren die Statusmeldung.
+
+## 2026-12-19 · 4c · 0.7.0
+
+- Radio-Browser-Menü auf bis zu 50 Treffer pro Seite erweitert.
+- Weitere Blöcke über die Hauptschleife nachgeladen. Serienabfragen
+  bleiben auf zehn Treffer begrenzt. JSON-Erzeugung mit weniger Kopien.
+- Navigation und Auswahl über Blockgrenzen im Hosttest und am ESP32 geprüft.
+
 ## 2026-12-19 · 4b · 0.6.2
 
 - StreamProgress überwacht den Audiofortschritt und begrenzt automatische

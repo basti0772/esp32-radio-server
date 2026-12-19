@@ -1,6 +1,39 @@
 # Projektstatus – ESP32 Radio Server
 
-Stand 19.12.2026 · Etappe 4b · Firmware `0.6.2-stage04b` · D-061
+Stand 19.12.2026 · Etappe 4e · 0.9.0 · D-065
+
+## Stationstasten 1–6
+
+Lange drücken zum Speichern, kurz drücken zum Abspielen. Die Belegung
+erfolgt am Radio und wird separat von der Favoritenliste auf dem ESP32
+gespeichert. Build, Hosttests, Flash und Wiederverbindung bestätigt.
+Als Nächstes Speichern und Abruf am Radio prüfen, auch nach Neustart.
+Die physische Bedienprobe ist offen (TEST_REPORT §21).
+
+## WLAN über die Konsole
+
+[NET:WIFI](docs/SCPI_COMMANDS.md#wlan) setzt ein Profil. *Bestätigt*
+mit dem bisherigen Netz über zwei ESP32-Neustarts (TEST_REPORT §20).
+Für den Betrieb ohne PC reicht eine geeignete USB-Stromversorgung.
+ESP32 und Radio benötigen ein gemeinsames erreichbares Netzwerk mit
+Internetzugang, das unabhängig vom PC bereitsteht. Direkter Test mit
+Netzteil offen. Die Web-UI ist aus. 9.329 Byte Programmreserve.
+
+Anzeigefix für alte Sendernamen enthalten. Statusübertragung am
+ESP32 bestätigt (TEST_REPORT §19 und §20).
+
+## 50 Sender pro Liste
+
+Unter **Internetradio → Radio Browser** bis zu 50 Treffer pro Seite.
+Für weitere API-Abrufe zuerst pausieren. Die Liste wird blockweise
+geladen und dann angezeigt. Serielle Befehle arbeiten wie bisher
+mit Zehnerblöcken. WLAN-Konfiguration und Favoriten bleiben unverändert.
+
+*Bestätigt* · Kompiliert und geflasht, 1.446 C++-Prüfungen und 25
+Python-Tests bestanden. Der ESP32 hat über simulierte CometD-Anfragen
+50 Treffer über fi1 geladen und Treffer 43 abgespielt (TEST_REPORT §18).
+Der Nutzer bestätigte die Anzeige aller 50 Treffer am Radio.
+GitHub enthält 0.6.2. Offen bleibt der kontrollierte Ausfalltest aus 4b.
 
 ## Langzeittest 0.6.2
 

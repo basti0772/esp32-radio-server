@@ -134,6 +134,23 @@ void ScpiHandler::handle(const char* line, const ScpiStatus& status,
     char cmd[32];
     const char* arg = extractCommand(line, cmd, sizeof(cmd));
 
+    if (!std::strcmp(cmd,"NET:WIFI?")) {
+        if (arg) setError(out,kErrArgument,"Unexpected argument");
+        else setOk(out,status.wifiProfile);
+        return;
+    }
+    const bool resetWifi=!std::strcmp(cmd,"NET:WIFI:DEFAULT");
+    if (resetWifi || !std::strcmp(cmd,"NET:WIFI")) {
+        wificonfig::Profile value{};
+        if (resetWifi ? arg!=nullptr : !wificonfig::parse(arg,value))
+            setError(out,kErrArgument,"Invalid WiFi arguments");
+        else if (!status.stageWifi || !status.stageWifi(resetWifi ? nullptr : &value))
+            setError(out,-1200,"WiFi storage unavailable or trial active");
+        else setOk(out,"OK");
+        wificonfig::wipe(&value,sizeof(value));
+        return;
+    }
+
     if (std::strcmp(cmd, "RADIO:PLAY") == 0) {
         long index = 0;
         if (!status.browser || !parseIntStrict(arg,index) || index < 1 ||

@@ -343,6 +343,34 @@ NVS und Gerätemenüs bleiben unverändert. Kein weiteres Verzeichnis.
   Wiederanläufe begrenzen und HTTPS-Dauerlauf mit zwei Anbietern prüfen.
   Commit `Recover stalled ESP32 proxy streams with bounded retries`.
 
+## Etappe 4c – 50 Sender pro Radio-Browser-Liste
+
+- Bis zu 50 Treffer pro Radiomenü, API-Abrufe weiterhin höchstens zehn.
+- Nachladen zwischen Schleifendurchläufen beim CometD-Streaming, stabile
+  Auswahl über Blockgrenzen und Vor/Zurück um 50. SCPI unverändert.
+- Hosttests, ESP32-Build, Gerätemessung und Prüfung des Anzeigestands.
+- Commit `Stage 04c - Browse 50 Radio Browser stations per menu page`.
+- Wartung 0.7.1 · Senderanzeige nach ESP32-Neustart und beim Wechsel
+  prüfen. Commit `Restore Now Playing updates after ESP32 reconnect`.
+
+## Etappe 4d – WLAN über die serielle Konsole
+
+- WLAN ohne Flashen setzen, nach Neustart prüfen und bei Erfolg dauerhaft
+  übernehmen. Bisherige Einstellung als Rückfall. Keine Passwortausgabe.
+- Hosttests, ESP32-Build, Gerätetest und Anleitung für Betrieb ohne PC.
+- Commit `Stage 04d - Configure ESP32 WiFi over serial SCPI`.
+
+## Etappe 4e – Stationstasten am Radio
+
+Ziel und Abnahme nach Nutzerauftrag vom 19.12.2026
+
+- Tasten 1–6 durch langes Drücken am Radio belegen und kurz abrufen.
+- Lokale Sender und Radio-Browser-Treffer unabhängig von der Suchseite
+  speichern. Keine Belegung per SCPI oder Web und keine Radio-Firmwareänderung.
+- Hosttests, ESP32-Build und Stand des Gerätetests getrennt dokumentieren.
+
+Commit-Titel `Stage 04e - Assign and recall station presets on the radio`
+
 ## Etappe 4 – SlimProto-Grundlagen (Python, historisch, siehe D-019)
 
 **Ziel:** TCP-Verbindung auf Port 3483, HELO-Parsing und grundlegende

@@ -8,7 +8,7 @@ Ziel ist ein kleiner, lokal betriebener Server, der das Radio ohne
 Logitech-/Lyrion-Cloud nutzbar macht: Discovery, SlimProto, Internetradio-
 Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 
-> **Stand 4b** · [Projektstatus](PROJECT_STATUS.md) und
+> **Stand 4e** · [Projektstatus](PROJECT_STATUS.md) und
 > [serielle Radio-Browser-Suche](docs/SCPI_COMMANDS.md#radio-browser).
 > Die Web-Bedienseite ist im aktuellen Build deaktiviert
 > (`kWebUiEnabled = false`). Das Radiomenü und SCPI bleiben verfügbar.
@@ -62,6 +62,9 @@ Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 | 3a–3d | Server, Wiedergabe, Favoriten, Menüs, HTTPS-Proxy | Arduino/ESP32 |
 | 4a | Radio Browser per SCPI | Arduino/ESP32 |
 | 4b | Internetradio → Radio Browser → Liste → Sender auswählen | Arduino/ESP32 |
+| 4c | Bis zu 50 Sender pro Liste, API-Abruf in Zehnerblöcken | Arduino/ESP32 |
+| 4d | [WLAN über USB einrichten](docs/SCPI_COMMANDS.md#wlan) | Arduino/ESP32 |
+| 4e | [Stationstasten 1–6](#stationstasten) | Arduino/ESP32 |
 | 8 | Web-UI, WLAN, Persistenz, OTA | ESP32 + Web |
 
 ## Dokumentation lesen
@@ -86,3 +89,16 @@ Keine Weiterverbreitung ohne Rückfrage. Siehe D-006.
 
 „Logitech“, „Squeezebox“ und „UE“ sind Marken der jeweiligen Inhaber. Dieses
 Projekt steht in keiner Verbindung zu Logitech oder der Lyrion-Community.
+
+## Stationstasten
+
+1. Einen Sender starten und die Wiedergabeansicht öffnen. Alternativ einen
+   abspielbaren Sender in der Liste markieren.
+2. Eine der Tasten **1 bis 6** gedrückt halten. Eine neue Belegung ersetzt
+   den bisherigen Sender dieser Taste.
+3. Zum Abspielen die Taste kurz drücken.
+
+Die Zuordnung liegt auf dem ESP32 und bleibt unabhängig von der Liste
+„Favoriten“. Nur das verbundene Radio kann die Tasten belegen. Ändert sich
+die Streamadresse eines Radio-Browser-Senders, den Treffer erneut speichern.
+Teststand siehe [Testbericht §21](docs/TEST_REPORT.md).

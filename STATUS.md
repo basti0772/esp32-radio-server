@@ -1,6 +1,6 @@
 # STATUS
 
-Stand 19.12.2026 · 4b D-061 geflasht. 0.6.2 zweimal 60 min ohne gemessenen Stillstand. Wiederanlauf nur im Hosttest geprüft (TEST_REPORT §17).
+Stand 19.12.2026 · 4e D-065 geflasht. Tasten 1–6 implementiert. Hosttests und Verbindung bestätigt. Nächster Schritt ist der manuelle Speicher- und Abrufversuch am Radio, siehe TEST_REPORT §21.
 
 **4b – Radio Browser am Radio** · D-059, 0.6.0-stage04b geflasht. Menüabruf und Wiedergabe über HTTPS-Proxy am Gerät bestätigt. Ein Verbindungsabbruch beim ersten SCPI-Lauf, siehe TEST_REPORT §14.
 
@@ -136,7 +136,7 @@ belegt (Model baby, Firmware 7.7.3-r16676). Details TEST_REPORT §11.3–§11.8.
 
 ## Nächste konkrete Arbeitsschritte
 
-1. Stillstand gezielt mit kontrollierter Quelle auslösen und Wiederanlauf am Gerät prüfen. Mirror-Wechsel am Gerät offen.
+1. Stillstand gezielt mit kontrollierter Quelle auslösen und Wiederanlauf am Gerät prüfen. Automatischer Mirror-Wechsel am Gerät offen.
 2. Optional nicht-blockierendes Schreiben auch in `SlimProtoServer`/`HttpServer` prüfen (D-053-Restrisiko).
 
 ## Übergabe-Hinweis Kontextmanagement (für Modell/Sessionwechsel)

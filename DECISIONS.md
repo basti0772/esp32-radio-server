@@ -1360,3 +1360,71 @@ Neustarts pro manuellem Start, unabhängig von zwischenzeitlichem STMs.
 Normale Verbindungsversuche des Controllers und Upstream-Retries
 haben eigene Grenzen. Eine längere legitime Sendepause kann einen
 Neustart auslösen. Protokolliert werden Dauer, Puffer und errno.
+
+## D-062 · 4c · Menüseite und API-Abruf trennen
+
+Eine größere feste API-Seite würde die beiden 10er-Puffer für die
+aktuelle und die geprüfte Antwort vergrößern. Der zweite liegt auf dem
+Stack. Die Speicherknappheit aus D-060 spricht dagegen.
+
+**Entscheidung** – Die serielle Seite bleibt der erste Block. Für das
+Radio bis zu 40 zusätzliche Ergebnisse mit Namen, URL, Codec und HLS-Flag
+bedarfsgerecht speichern. Jeder Menütreffer erhält Revision und Position.
+Beim Blättern um 50 wechselt die Revision. Ohne Streaming-Verbindung
+erfolgt die Abfrage synchron. Mit Streaming werden weitere Blöcke nach
+dem CometD-Ack in der Hauptschleife geladen. Dazwischen kann der ESP32
+SlimProto bedienen. Die Anzeige erhält das angeforderte Fenster zusammen.
+
+**Folgen** – Jeder HTTPS-Aufruf selbst bleibt synchron. Eine volle
+Liste benötigt bis zu fünf erfolgreiche API-Abrufe. Kleine Fenster können
+bis zum Erreichen des tatsächlichen Endes eine vorläufige Gesamtzahl
+melden. Die Bedienseite bleibt aus, die Liste wird nicht in NVS gespeichert.
+
+## D-063 · 4c · Senderanzeige nach Wiederverbindung
+
+*Bestätigt* durch Nutzer und COM4 auf 0.7.0. ABC Relax ist hörbar,
+angezeigt bleibt 4U 70s Flower. Nach ESP-Neustart wurde bei einer
+fortgesetzten Sitzung nur serverstatus wiederhergestellt. Ein fehlender
+playerstatus-Push ist eine *plausible* Ursache, kein nachgewiesener
+Fehler am Radio.
+
+**Entscheidung** – Die vorhandene Streaming-Sitzung weiterverwenden.
+Bei Wiederaufnahme ohne Abo nach HELO den Kanal aus der Sitzungskennung
+und dem angemeldeten Player bilden. Echte Abos und Abmeldungen haben
+Vorrang. Keine neue Handshake-Pflicht, keine Speicherung von Geräte-IDs.
+Sendername und Ende der Startphase separat auf Änderungen prüfen.
+Auch bei Titelwechsel den Playlist-Zeitstempel aktualisieren.
+
+**Folgen** – Zusätzliche Statusmeldungen beim Übergang von wartend zu
+spielend und bei gleichnamigen Titeln auf verschiedenen Sendern. Eine
+korrekte Empfangsanzeige muss am Gerät bestätigt werden.
+
+## D-064 · 4d · WLAN-Profil über USB
+
+**Kontext** – SSID und Passwort sollen ohne neue Firmware einstellbar
+sein. Web-UI und zusätzlicher WLAN-Zugangspunkt bleiben aus.
+
+**Entscheidung** – Ein serieller Befehl für beide Werte. Eigener
+Preferences-Namensraum radio-wifi, je ein Datensatz für Versuch und
+bestätigtes Profil. Beim Boot Versuch vor Benutzung entfernen. Erst
+nach WLAN-Verbindung mit der gewählten SSID und IP das bestätigte
+Profil ersetzen. Bei Timeout nach 40 Sekunden neu starten.
+
+**Folgen** – Nach Abbruch des Versuchs gilt beim nächsten Start
+das bisherige Profil. Kein Test auf Internet oder Radio. USB-Konsole
+überträgt Klartext, keine zusätzliche Verschlüsselung der gespeicherten
+Werte durch die Anwendung. Keine Leseabfrage für SSID oder Passwort.
+Die Firmware-Vorgabe kann Zugangsdaten enthalten. Keine Firmware-
+Binärdateien veröffentlichen.
+
+## D-065 · 19.12.2026 · Sechs feste Speicherplätze am Radio
+
+Die Reihenfolge der Favoriten kann sich ändern, Suchtreffer verfallen.
+Daher eigene Zuordnungen in NVS (presets-v1) statt Listenpositionen.
+Lokale Sender per ID, Online-Sender als Kopie von Name, URL und Format.
+Ein Schreibvorgang pro Änderung, Belegungsstatus erst nach erfolgreichem
+Schreiben ändern. Streamadressen können veralten und liegen lokal im Klartext.
+Die Bedienung erfolgt ausschließlich über den CometD-Anfragekanal der
+aktiven SlimProto-Gegenstelle. Der IP-Vergleich ist keine kryptografische
+Authentifizierung. Einsatz im vertrauten Heimnetz. Keine Änderung der
+Radio-Firmware, kein neuer Dienst und keine zusätzliche Bibliothek.

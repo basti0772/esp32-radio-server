@@ -1,4 +1,4 @@
-// ESP32 Radio Server – Etappe 4b
+// ESP32 Radio Server – Etappe 4d
 // Ziel: Das Logitech Squeezebox Radio findet diesen Server per UDP-Discovery,
 // baut eine SlimProto-TCP-Verbindung auf (HELO/Init/Heartbeat wie 3a) und
 // spielt Internetradio im Direkt-Streaming (das Radio holt den Stream
@@ -18,7 +18,11 @@
 #include "HttpServer.h"
 #include "Logger.h"
 #include "ScpiCommands.h"
+#if __has_include("Secrets.h")
 #include "Secrets.h"
+#else
+#include "Secrets.example.h"
+#endif
 #include "SlimProtoServer.h"
 #include "StationStore.h"
 #include "WifiManager.h"
@@ -35,6 +39,64 @@ SET_LOOP_TASK_STACK_SIZE(32 * 1024);
 namespace {
 
 WifiManager wifi;
+// Bei einem abgebrochenen Testboot bleibt das letzte funktionierende
+// Profil erhalten. Die Zeiger in WifiManager gelten bis zum Neustart.
+wificonfig::Profile wifiData{};
+const char* wifiState="DEFAULT";
+bool wifiTrial=false;
+uint32_t trialStart=0;
+
+bool stageWifi(const wificonfig::Profile* value) {
+    if (wifiTrial) return false;
+    Preferences prefs;
+    if (!prefs.begin("radio-wifi",false)) return false;
+    const bool ok=value ?
+        prefs.putBytes("trial1",value,sizeof(*value))==sizeof(*value) :
+        prefs.clear();  // eigener Namespace, keine Sender oder Favoriten
+    prefs.end();
+    if (ok) wifiState=value ? "PENDING" : "DEFAULT_PENDING";
+    return ok;
+}
+
+void beginWifi() {
+    Preferences prefs;
+    bool saved=false;
+    if (prefs.begin("radio-wifi",false)) {
+        auto load=[&](const char* key) {
+            return prefs.isKey(key) && prefs.getBytesLength(key)==sizeof(wifiData) &&
+                prefs.getBytes(key,&wifiData,sizeof(wifiData))==sizeof(wifiData) &&
+                wificonfig::valid(wifiData);
+        };
+        wifiTrial=load("trial1") && prefs.remove("trial1");
+        saved=wifiTrial || load("active1");
+        prefs.end();
+    }
+    if (saved) {
+        wifiState=wifiTrial ? "TESTING" : "SAVED";
+        wifi.begin(wifiData.ssid,wifiData.password);
+        trialStart=millis();
+    } else {
+        wificonfig::wipe(&wifiData,sizeof(wifiData));
+        wifi.begin(secrets::kWifiSsid,secrets::kWifiPassword);
+    }
+}
+
+void pollWifiTrial() {
+    if (!wifiTrial) return;
+    if (wifi.connected() && WiFi.localIP()!=IPAddress(0,0,0,0) &&
+        WiFi.SSID()==wifiData.ssid) {
+        Preferences prefs;
+        const bool ok=prefs.begin("radio-wifi",false) &&
+            prefs.putBytes("active1",&wifiData,sizeof(wifiData))==sizeof(wifiData);
+        prefs.end();
+        wifiTrial=false;
+        wifiState=ok ? "SAVED" : "SAVE_FAILED";
+        LOGI("WIFI","Profilstatus %s",wifiState);
+    } else if (millis()-trialStart>=40000u) {
+        LOGW("WIFI","Profiltest fehlgeschlagen, Neustart mit bisherigem Profil");
+        ESP.restart();
+    }
+}
 DiscoveryServer discoveryServer;
 SlimProtoServer slimprotoServer;
 HttpServer httpServer;
@@ -134,6 +196,8 @@ rb::RadioBrowserClient& radioBrowser() {
 
 ScpiStatus buildScpiStatus() {
     ScpiStatus st;
+    st.wifiProfile=wifiState;
+    st.stageWifi=stageWifi;
     st.browser = &radioBrowser();
     const PlayerSession& session = slimprotoServer.session();
     st.playback = &slimprotoServer.playback();
@@ -203,6 +267,7 @@ void pollScpi() {
         const char c = static_cast<char>(Serial.read());
         if (c == '\n' || c == '\r') {
             if (scpiOverflow_) {
+                wificonfig::wipe(scpiLine_,sizeof(scpiLine_));
                 Serial.println("-101,\"Line too long\"");
                 scpiOverflow_ = false;
                 scpiLen_ = 0;
@@ -213,12 +278,13 @@ void pollScpi() {
             const ScpiStatus status = buildScpiStatus();
             ScpiResult result;
             scpiHandler.handle(scpiLine_, status, result);
+            wificonfig::wipe(scpiLine_,sizeof(scpiLine_));
             if (result.response[0] != '\0') Serial.println(result.response);
             executeScpiAction(result);
             scpiLen_ = 0;
             continue;
         }
-        if (scpiLen_ + 1 < sizeof(scpiLine_)) {
+        if (c!='\0' && scpiLen_ + 1 < sizeof(scpiLine_)) {
             scpiLine_[scpiLen_++] = c;
         } else {
             scpiOverflow_ = true;  // bis zum Zeilenende verwerfen
@@ -316,7 +382,7 @@ void setup() {
     Logger::begin(config::kSerialBaud,
                   static_cast<LogLevel>(config::kDefaultLogLevel));
     LOGI("BOOT", "ESP32 Radio Server");
-    LOGI("BOOT", "Firmware %s (Etappe 3d)", config::kFirmwareVersion);
+    LOGI("BOOT", "Firmware %s", config::kFirmwareVersion);
 #if defined(ARDUINO_ARCH_ESP32)
     LOGI("BOOT", "Chip: %s, Cores: %u, Flash: %u bytes (SDK %s)",
          ESP.getChipModel(),
@@ -327,7 +393,7 @@ void setup() {
     LOGI("BOOT", "loopTask Stack: %u Bytes",
          static_cast<unsigned>(getArduinoLoopTaskStackSize()));
 
-    wifi.begin(secrets::kWifiSsid, secrets::kWifiPassword);
+    beginWifi();
 
     uint8_t mac[6] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x01};
     if (readOwnMac(mac)) {
@@ -368,6 +434,7 @@ void setup() {
 }
 
 void loop() {
+    pollWifiTrial();
     wifi.poll();
     discoveryServer.poll();
     slimprotoServer.poll();

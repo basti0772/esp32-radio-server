@@ -7,5 +7,5 @@ namespace rb {
 char formatOf(const Station& row);
 const Station* byId(const RadioBrowserClient& browser, const std::string& id);
 std::string browse(RadioBrowserClient& browser, const std::string& menu,
-                   long offset, long count, bool busy);
+                   long offset, long count, bool busy, bool singleStep=false);
 }  // namespace rb

@@ -1,6 +1,6 @@
-# MEMORY_USAGE – Speicher- und Ressourcenwerte (Etappen 3a–4b)
+# MEMORY_USAGE – Speicher- und Ressourcenwerte (Etappen 3a–4d)
 
-## 4b · 18./19.12.2026
+## 4b bis 4d · 18./19.12.2026
 
 *Bestätigt* durch Arduino CLI für NodeMCU-32S ohne PSRAM.
 
@@ -9,8 +9,11 @@
 | 0.6.0 | 1.289.359 | 103.404 |
 | 0.6.1 | 1.289.999 | 82.572 |
 | 0.6.2 | 1.290.443 | 82.572 |
+| 0.7.0 | 1.293.823 | 83.076 |
+| 0.7.1 | 1.294.751 | 83.132 |
+| 0.8.0 | 1.298.247 | 83.236 |
 
-20.277 Byte Programmreserve bei 0.6.2. Sender- und Logo-URLs belegen abhängig
+12.473 Byte Programmreserve bei 0.8.0. Sender- und Logo-URLs belegen abhängig
 vom Inhalt Heap. Für TLS zählt die tatsächliche Verfügbarkeit vor dem
 Handshake, siehe TEST_REPORT §15. Web-UI weiterhin aus.
 

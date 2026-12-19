@@ -20,10 +20,13 @@
 #include "PlaybackController.h"
 #include "RadioBrowserClient.h"
 #include "StationStore.h"
+#include "WifiProfile.h"
 #include "StreamUrl.h"
 
 // Vom Glue bereitzustellende Momentwerte (keine Secrets enthalten!).
 struct ScpiStatus {
+    const char* wifiProfile = "DEFAULT";
+    bool (*stageWifi)(const wificonfig::Profile*) = nullptr;
     rb::RadioBrowserClient* browser = nullptr;
     const PlaybackController* playback = nullptr;
     const stationstore::StationStore* stations = nullptr;  // Etappe 3c

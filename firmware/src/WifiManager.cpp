@@ -58,7 +58,7 @@ void WifiManager::begin(const char* ssid, const char* password) {
     // damit Verbindungsprobleme ohne Secrets sichtbar werden. Der
     // Arduino-STA-Code loggt unter eigenem Tag, daher "*" statt "wifi".
     esp_log_level_set("*", ESP_LOG_INFO);
-    esp_log_level_set("wifi", ESP_LOG_INFO);
+    esp_log_level_set("wifi", ESP_LOG_ERROR);
     esp_log_level_set("esp_netif", ESP_LOG_INFO);
     // Disconnect-Grundcodes sichtbar machen (z. B. Auth-Fail vs. No-AP).
     // Nur Code/Name/Kanal loggen, keine SSID/MAC/Secrets.
@@ -78,14 +78,17 @@ void WifiManager::begin(const char* ssid, const char* password) {
             }
         });
     }
+    WiFi.persistent(false);  // Nur unsere Profilverwaltung schreibt nach NVS.
     WiFi.mode(WIFI_STA);
     WiFi.setHostname("esp-radio-server");  // DHCP-Name im Router (statt Default esp32-<MAC>)
     WiFi.setSleep(false);  // stabiler Serverbetrieb, keine Sleep-Artefakte
-    LOGI("WIFI", "Connecting to SSID '%s' ...",
-         (ssid_ != nullptr && ssid_[0] != '\0') ? ssid_ : "(leer)");
-    if (ssid_ != nullptr && ssid_[0] != '\0') {
-        logScanTarget(ssid_);  // Sichtbarkeit/Auth-Modus vor dem Connect
+    if (!ssid_ || !ssid_[0] || !std::strcmp(ssid_, "CHANGE_ME_SSID")) {
+        ssid_=nullptr;
+        LOGI("WIFI","Kein Profil. NET:WIFI ueber die serielle Konsole setzen.");
+        return;
     }
+    LOGI("WIFI","Verbindung wird aufgebaut");
+    logScanTarget(ssid_);
     const wl_status_t beginStatus = WiFi.begin(ssid_, password_);
     LOGI("WIFI", "WiFi.begin returned status %d",
          static_cast<int>(beginStatus));

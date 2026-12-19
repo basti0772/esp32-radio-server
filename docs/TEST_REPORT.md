@@ -1338,3 +1338,83 @@ Stillstand mit anschließender Wiederaufnahme am Gerät ist daher noch
 nicht belegt. Kürzere Aussetzer innerhalb eines Intervalls sind möglich.
 Nächster Test mit kontrolliert stockender Quelle und anschließendem
 Stopp während einer geplanten Wiederverbindung.
+
+## 18 Radio Browser mit 50 Treffern · 19.12.2026
+
+**Software** · *Bestätigt* durch Python 25/25 und C++ 1.446 Prüfungen
+ohne Fehler. Synthetische Seiten prüfen fünf Abrufe mit Limit 10 und
+Offset 0 bis 40, alle 50 Zuordnungen, Fenster über die Grenze 10/11,
+verkürzte letzte Seite, leeres Ende, Fehler beim Nachladen und alte IDs.
+
+**Build** · Arduino CLI NodeMCU-32S, 1.293.823 Byte Programm, 83.076
+Byte globale Variablen. Upload an COM4 per Hash und IDN geprüft.
+
+**Hardware** · *Bestätigt* auf ESP32 mit verbundenem Radio. Vom PC
+simulierte CometD-Anfragen (radios items, Offset 0, Anzahl 200) für
+Frankreich, letzte Suche, weiter und zurück. 50 geladene Treffer pro
+vollständiger Seite. Beim Blättern jeweils fünf Abrufe über fi1,
+Antwortdaten 10.289 bzw. 10.091 Byte, etwa fünf Sekunden Ladezeit.
+Über radios playlist play für Position 43 der ersten Seite startete
+der ursprüngliche HTTPS-Stream. STAT STMs, PLAYING und TX-Anstieg von
+313.552 auf 430.734 Byte. Lautstärke 2, 18 lokale Einträge, Heap-Minimum
+63.392 Byte bei der Kontrolle. Die Simulation belegt die Serverfunktion.
+
+**Anzeige am Radio** · *Bestätigt* durch Nutzerrückmeldung am 19.12.2026.
+Unter Internetradio → Radio Browser → Letzte Suche waren alle 50
+Treffer sichtbar. Keine Einzelprüfung der Wiedergabe aller 50 Streams.
+
+## 19 Senderanzeige 0.7.1 · 19.12.2026
+
+*Bestätigt* auf 0.7.0. Das Radio wählte ABC Relax mit einem
+radios playlist play. Der ESP32 folgte einem Redirect, erhielt
+HTTP 200 und das Radio meldete STMs sowie Titelwechsel. Der Nutzer
+hörte ABC Relax, sah aber weiter 4U 70s Flower. Nach etwa vier
+Sekunden startete auch die wiederholte Auswahl.
+
+0.7.1 kompiliert (1.294.751 Byte Programm, 83.132 Byte globale
+Variablen), 25 Python-Tests und 1.456 C++-Prüfungen bestanden.
+Synthetische Prüfung der Kanalbildung und des Senderfelds bei
+identischem Titel. Kein separater Flash, Radio inzwischen getrennt.
+Anzeigeprüfung am Gerät offen.
+
+## 20 WLAN-Profil und Anzeigefix 0.8.0 · 19.12.2026
+
+**Software** · 1.528 C++-Prüfungen und 25 Python-Tests bestanden.
+Synthetische Eingaben für Längen, Leerzeichen, Kommas, Anführungszeichen,
+fehlerhafte Befehle, fehlendes Backend, Zurücksetzen und Antwortprüfung.
+
+**Build** · Arduino CLI NodeMCU-32S, 1.298.247 Byte Programm, 83.236
+Byte globale Variablen. Upload und Versionsabfrage am ESP32 bestätigt.
+
+**Gerät** · DEFAULT, zu kurzes Testpasswort mit −101 abgewiesen, DEFAULT
+unverändert. Bestehende WLAN-Daten über COM4 gesetzt, PENDING, Neustart,
+TESTING, SAVED. Nach zweitem Neustart wieder SAVED, WLAN verbunden und
+Player angemeldet. 18 Sender erhalten. ABC Relax über fi1 gefunden,
+HTTPS-Wiedergabe mit STMs, playerstatus für ABC Relax mit waiting=1
+und danach waiting=0 gesendet. Der Player fragte status nach.
+Beim Wechsel zurück zu SomaFM Groove Salad ebenfalls beide Statusmeldungen
+mit neuem Sendernamen, status-Nachfragen und STMs. Lautstärke 2.
+Die sichtbare Anzeige ist damit noch nicht bestätigt.
+
+*Offen* · Test mit anderem WLAN, Rückfall bei falschem Passwort, Löschen
+des Profils und Betrieb an separatem Netzteil. Der Bootpfad enthält keine
+Warteschleife für einen seriellen Monitor. Keine Zugangsdaten im Bericht.
+
+## 21. Stationstasten · 19.12.2026 · 0.9.0-stage04e
+
+- *Bestätigt am PC* · Python 25 Tests bestanden, C++ 1.567 Prüfungen
+  ohne Fehler. Enthalten sind beide Tastengrenzen, ungültige Eingaben,
+  Aktionsnamen, Statusmaske sowie ein synthetischer UTF-8-Treffer 50,
+  dessen gespeicherte Daten nach dem Seitenwechsel erhalten bleiben.
+  Die Hosttests führen weder den HTTP-Handler noch ESP32-NVS aus.
+- *Bestätigter Build* · Arduino CLI nodemcu-32s, 1.301.391 von
+  1.310.720 Byte Programm, 86.420 Byte globale Variablen.
+- *Bestätigt am ESP32* · COM4, Flash-Hash geprüft, Versionsabfrage,
+  Radio verbunden, IDLE, Auswahl unverändert, 18 Katalogeinträge.
+  Lautstärke nach Neustart von 25 auf den Ausgangswert 2 zurückgestellt.
+- Bedienprobe am Radio · Sender starten, Taste länger drücken, Sender
+  wechseln und kurz drücken. Separat aus markierter Liste speichern,
+  Suchseite wechseln und nach ESP32-Neustart erneut abrufen.
+- *Offen* · Im 140-Sekunden-Messfenster kein Tastenevent protokolliert.
+  Anschließend verbunden und IDLE. Speichern, Displaymeldung, hörbarer
+  Abruf und Erhalt nach Neustart sind am Gerät noch unbelegt.

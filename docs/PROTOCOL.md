@@ -1,5 +1,25 @@
 # PROTOCOL – SlimProto, Discovery, HTTP/JSON-RPC, CometD
 
+**Stationstasten, 19.12.2026** · *Bestätigt* im lokalen LMS-Mitschnitt
+vom 10.12.2026, 00:12:48. Der Server liefert `preset_loop`, `preset_data`
+und Aktionen wie `set-preset-3` mit `["jivefavorites","set_preset","key:3"]`
+und `itemsParams` gleich `presetParams`. Das belegt angebotene Aktionen.
+Das tatsächliche Verhalten beim kurzen oder langen Drücken der Tasten
+1 bis 6 ist hier *unbelegt*. Im ESP32 bislang keine Preset-Verwaltung.
+
+**Nachtrag 19.12.2026** · *Bestätigt* in den lokalen LMS-Mitschnitten
+vom 10.12.2026 und im Statusformat aus §10 ist der Kanal
+`/<clientId>/slim/playerstatus/<playerId>`. Dass der Player nach
+ESP-Neustart auch ohne neue Anmeldung auf diesem Kanal empfängt,
+ist *plausibel*, siehe D-063 und TEST_REPORT §19.
+
+**Nachtrag 4c, 19.12.2026** · *Bestätigt am Server* durch simulierte
+CometD-Anfragen und serielle Diagnose (TEST_REPORT §18). Das ACK auf
+dem POST und die spätere Antwort über den Streaming-Kanal erlauben
+das Nachladen zwischen Schleifendurchläufen. Eine volle 50er-Seite
+enthält zusätzlich Navigationseinträge, die im count mitgezählt werden.
+Die Fenstergröße 200 ist in diesem Versuch ein gewählter Testwert.
+
 **Nachtrag 4b, 18.12.2026** · *Bestätigt* im seriellen ESP32-Protokoll
 (TEST_REPORT §14). Im Menütest folgten auf eine CometD-Anfrage
 `radios` ein API-Abruf und nach der Senderwahl `STAT STMs` vom Player.
@@ -679,3 +699,18 @@ allein belegt keine Anmeldung. Der ESP32 bleibt bei D-020.
 - **Q17** SqueezePlay-Quelltext (`net/Comet.lua`:
   `_performJSONAction`, Aktionsvorrang/`itemsParams`) – gelesen
   2026-12-12 (nur Protokollverhalten, keine Übernahme)
+
+## Stationstasten 1–6 · 4e · 19.12.2026
+
+*Bestätigt* durch die LMS-Aufzeichnung vom 10.12. und den lokalen
+LMS-Quelltext (siehe RESEARCH). Der Playerstatus signalisiert belegte
+Tasten über zehn Zahlen in `preset_loop`, beginnend bei Taste 1.
+Der ESP32 setzt Plätze 7 bis 10 auf null. Für die kurze Bestätigung
+nutzt er `showbriefly` auf dem abonnierten displaystatus-Kanal.
+
+*Bestätigt im SqueezePlay-Quelltext* · In der Wiedergabeansicht sendet
+langes Drücken `jivefavorites set_preset playlist_index:0 key:1`.
+Kurzes Drücken sendet `button preset_1.single`. In Listen bietet der
+ESP32 `set-preset-1` bis `set-preset-6` als Basisaktionen mit
+`itemsParams=params` an. Die übermittelte item_id wird lokal aufgelöst.
+Gerätebelege gesondert in TEST_REPORT §21.

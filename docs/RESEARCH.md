@@ -297,3 +297,16 @@ Abrufdatum jeweils 2026-12-09.
   *Bestätigt* vom PC am Abrufdatum: DNS-SRV und Liste nannten de1,
   de1 antwortete beim Suchtest mit 503, fi1 mit 200. Die künftige
   Verfügbarkeit der Hosts ist *unbelegt*. Keine IP fest eingebaut.
+
+## Stationstasten · Abruf 19.12.2026
+
+*Bestätigt* durch Quelltexte, nur Protokoll untersucht, kein Code übernommen.
+
+- [Lyrion Server](https://github.com/LMS-Community/slimserver) (GPL),
+  lokal 9.1.1, Slim/Control/Queries.pm, Jive.pm, XMLBrowser.pm und
+  Slim/Player/Client.pm für Status und Speicheraktionen.
+- SqueezePlay (GPL), [Player.lua](https://github.com/ralph-irving/squeezeplay/blob/master/src/squeezeplay/share/jive/slim/Player.lua),
+  [SlimBrowserApplet.lua](https://github.com/ralph-irving/squeezeplay/blob/master/src/squeezeplay/share/applets/SlimBrowser/SlimBrowserApplet.lua)
+  und [NowPlayingApplet.lua](https://github.com/ralph-irving/squeezeplay/blob/master/src/squeezeplay/share/applets/NowPlaying/NowPlayingApplet.lua)
+  für Tastenzuordnung, Listenaktionen und Wiedergabeansicht. Die genaue
+  Übereinstimmung mit der installierten UE-Firmware ist unbelegt.

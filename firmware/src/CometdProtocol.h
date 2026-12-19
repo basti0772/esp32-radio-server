@@ -94,6 +94,8 @@ std::string buildPlayerStatusData(bool playerConnected, uint8_t volume,
 // setzen: Ein gleichzeitiges ["status"]-Request auf /slim/request
 // wuerde ihn sonst ueberschreiben, und die Pushes landeten am
 // Player-Objekt vorbei (Wiedergabeliste leer, Hardwaretest 3c).
+// Nur fuer eine nach ESP-Neustart fortgesetzte Streaming-Sitzung.
+std::string resumePlayerChannel(const std::string& client, const std::string& mac);
 bool isPlayerStatusSubscription(const std::string& channel,
                                 const std::string& command,
                                 const std::string& response);

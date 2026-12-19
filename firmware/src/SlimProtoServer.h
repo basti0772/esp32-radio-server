@@ -36,6 +36,10 @@ class SlimProtoServer {
     // Sender per ID auswaehlen (persistiert "aktuell"), konfigurieren und
     // spielen; bei erfolgreichem Start in die MRU-Liste aufnehmen.
     bool selectStation(const char* stationId);
+    bool radioPeer(const IPAddress& ip) const {
+        return hasClient_ && session_.initialized() && remoteIp_ == ip;
+    }
+    bool browserStation() const { return browserStation_; }
     bool playBrowserStation(const rb::Station& row);
     // Sender konfigurieren (nullptr = Wert behalten, format 0 = ableiten).
     // false = URL ungueltig ( playback_.lastError gesetzt).

@@ -331,9 +331,12 @@ std::string buildSlimAckResponse(const std::string& channel,
 std::string buildSlimDataEvent(const std::string& responseChannel,
                                const std::string& idRaw,
                                const std::string& dataJson) {
-    return "{" + idPrefix(idRaw) + "\"channel\":" +
-           quoted(responseChannel) + ",\"data\":" + dataJson +
-           ",\"ext\":{\"priority\":\"\"}}";
+    std::string out="{" + idPrefix(idRaw) + "\"channel\":" +
+                    quoted(responseChannel) + ",\"data\":";
+    out.reserve(out.size()+dataJson.size()+32);
+    out+=dataJson;
+    out+=",\"ext\":{\"priority\":\"\"}}";
+    return out;
 }
 
 std::string buildErrorEvent(const std::string& error) {
@@ -371,6 +374,17 @@ std::string buildPlayerStatusData(bool playerConnected, uint8_t volume,
     out += ",\"mixer volume\":" + std::to_string(static_cast<unsigned>(volume));
     out += "}";
     return out;
+}
+
+std::string resumePlayerChannel(const std::string& client, const std::string& mac) {
+    if (client.size()!=8 || mac.size()!=17 || mac=="00:00:00:00:00:00") return {};
+    const char* hex="0123456789abcdefABCDEF";
+    if (client.find_first_not_of(hex)!=std::string::npos) return {};
+    for (size_t i=0;i<mac.size();++i) {
+        if (i%3==2 ? mac[i]!=':' : !mac[i] || !std::strchr(hex,mac[i]))
+            return {};
+    }
+    return "/"+client+"/slim/playerstatus/"+mac;
 }
 
 bool isPlayerStatusSubscription(const std::string& channel,
@@ -546,8 +560,14 @@ std::string buildStationListBaseActionsJson(const std::string& query,
     if (closePos != std::string::npos) {
         more.insert(closePos, ",\"window\":{\"isContextMenu\":1}");
     }
-    return "{\"go\":" + go + ",\"play\":" + play + ",\"add\":" + add +
-           ",\"add-hold\":" + addHold + ",\"more\":" + more + "}";
+    std::string actions = "{\"go\":" + go + ",\"play\":" + play + ",\"add\":" + add +
+           ",\"add-hold\":" + addHold + ",\"more\":" + more;
+    for (char key='1'; key<='6'; ++key) {
+        actions += std::string(",\"set-preset-") + key +
+            "\":{\"player\":0,\"cmd\":[\"jivefavorites\",\"set_preset\",\"key:" +
+            key + "\"],\"itemsParams\":\"params\"}";
+    }
+    return actions + "}";
 }
 
 std::string buildSlimBrowseData(uint32_t totalCount, uint32_t offset,
@@ -564,7 +584,10 @@ std::string buildSlimBrowseData(uint32_t totalCount, uint32_t offset,
         out += ",\"base\":{}";
     }
     if (!windowJson.empty()) out += ",\"window\":" + windowJson;
-    out += ",\"item_loop\":[" + itemsJson + "]}";
+    out.reserve(out.size()+itemsJson.size()+20);
+    out += ",\"item_loop\":[";
+    out += itemsJson;
+    out += "]}";
     return out;
 }
 

@@ -303,34 +303,10 @@ const char* RadioBrowserClient::command(const char* cmd, const char* arg,
     if (busy) return "Stop playback before search";
 
     Page candidate{};
-    const char* error=nullptr;
-    for (unsigned attempt=0;attempt<2;++attempt) {
-        const char* host=hosts[mirror_];
-        char request[640];
-        int n=std::snprintf(request,sizeof(request),
-            "GET /json/stations/search?%s&hidebroken=true&limit=%u&offset=%lu HTTP/1.1\r\n"
-            "Host: %s\r\nUser-Agent: LogitechRadio-ESP32/0.6.2\r\n"
-            "Accept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
-            filter,options_.limit,static_cast<unsigned long>(offset),host);
-        if (n<0 || size_t(n)>=sizeof(request)) return "Request too long";
-        std::memset(&candidate,0,sizeof(candidate));
-        error=io_.open(host,request,options_);
-        if (!error) {
-            Body body(io_);
-            error=body.headers();
-            if (!error && !Json(body).parse(candidate,options_.limit))
-                error="Invalid or incomplete API response";
-        }
-        io_.close();
-        if (!error) break;
-        mirror_^=1;
-    }
-    if (error) return error;
+    const char* err=fetch(filter,offset,options_.limit,candidate);
+    if (err) return err;
     if (next && !candidate.count) return "No next page";
-    // Erst nach vollstaendiger Antwort den letzten gueltigen Stand ersetzen.
-    page_=candidate;
-    ++revision_;
-    offset_=offset;
+    commitPage(candidate,offset);
     std::strcpy(filter_,filter);
     size_t pos=std::snprintf(out,sizeof(out),"offset=%lu count=%u",
                              static_cast<unsigned long>(offset),page_.count);
@@ -339,5 +315,83 @@ const char* RadioBrowserClient::command(const char* cmd, const char* arg,
         pos+=std::snprintf(out+pos,sizeof(out)-pos,"; %u [%s] %s",i+1,s.country,s.name);
     }
     return nullptr;
+}
+
+void RadioBrowserClient::commitPage(const Page& candidate, uint32_t offset) {
+    extra_.clear();
+    page_=candidate;
+    more_=candidate.count==options_.limit;
+    ++revision_;
+    offset_=offset;
+}
+
+const char* RadioBrowserClient::moveMenu(bool forward) {
+    if (!revision_ || (forward && (loaded()!=kMenuSize || !more_ ||
+        offset_>UINT32_MAX-kMenuSize))) return "No next page";
+    if (!forward && !offset_) return "No previous page";
+    uint32_t start=forward ? offset_+kMenuSize :
+        (offset_>=kMenuSize ? offset_-kMenuSize : 0);
+    Page candidate{};
+    const char* err=fetch(filter_,start,options_.limit,candidate);
+    if (err) return err;
+    if (!candidate.count) return "No next page";
+    commitPage(candidate,start);
+    return nullptr;
+}
+
+const char* RadioBrowserClient::extend() {
+    if (!more_ || loaded()>=kMenuSize || offset_>UINT32_MAX-loaded())
+        return "No next page";
+    const unsigned left=kMenuSize-loaded();
+    const unsigned limit=left<options_.limit ? left : options_.limit;
+    Page block{};
+    const char* err=fetch(filter_,offset_+loaded(),limit,block);
+    if (err) return err;
+    if (block.count) extra_.reserve(kMenuSize-page_.count);
+    for (unsigned i=0;i<block.count;++i) {
+        const Station& s=block.rows[i];
+        extra_.push_back({s.name,s.url,s.codec,s.hls});
+    }
+    more_=block.count==limit;
+    return nullptr;
+}
+
+const Station* RadioBrowserClient::at(unsigned index) const {
+    if (index>=loaded()) return nullptr;
+    if (index<page_.count) return &page_.rows[index];
+    const Compact& s=extra_[index-page_.count];
+    // Strings stammen ausschliesslich aus den gleich grossen Station-Feldern.
+    std::strcpy(scratch_.name,s.name.c_str());
+    std::strcpy(scratch_.url,s.url.c_str());
+    std::strcpy(scratch_.codec,s.codec.c_str());
+    scratch_.hls=s.hls;
+    return &scratch_;
+}
+
+const char* RadioBrowserClient::fetch(const char* filter, uint32_t offset,
+                                     unsigned limit, Page& candidate) {
+    const char* error=nullptr;
+    for (unsigned attempt=0;attempt<2;++attempt) {
+        const char* host=hosts[mirror_];
+        char request[640];
+        int n=std::snprintf(request,sizeof(request),
+            "GET /json/stations/search?%s&hidebroken=true&limit=%u&offset=%lu HTTP/1.1\r\n"
+            "Host: %s\r\nUser-Agent: LogitechRadio-ESP32/0.8.0\r\n"
+            "Accept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
+            filter,limit,static_cast<unsigned long>(offset),host);
+        if (n<0 || size_t(n)>=sizeof(request)) return "Request too long";
+        std::memset(&candidate,0,sizeof(candidate));
+        error=io_.open(host,request,options_);
+        if (!error) {
+            Body body(io_);
+            error=body.headers();
+            if (!error && !Json(body).parse(candidate,limit))
+                error="Invalid or incomplete API response";
+        }
+        io_.close();
+        if (!error) break;
+        mirror_^=1;
+    }
+    return error;
 }
 }  // namespace rb

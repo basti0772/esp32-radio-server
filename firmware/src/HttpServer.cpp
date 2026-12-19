@@ -1,4 +1,6 @@
 #include "HttpServer.h"
+#include "RadioPresets.h"
+#include <Preferences.h>
 
 #include <cctype>
 #include <cstdio>
@@ -233,7 +235,23 @@ void parseBrowseWindow(const std::vector<std::string>& tokens, long& offsetOut,
 
 }  // namespace
 
+// Single HTTP loop. Keep snapshots off the ESP32 loop stack.
+static presets::Slot saved[6];
+static rb::Station presetRow;
+
 void HttpServer::begin(uint16_t port) {
+    Preferences prefs;
+    if (prefs.begin("presets-v1",false)) {
+        presetMask_=0;
+        for (char key='1';key<='6';++key) {
+            const char name[]={key,0};
+            auto& slot=saved[key-'1'];
+            if (prefs.isKey(name) && prefs.getBytes(name,&slot,sizeof(slot))==sizeof(slot) &&
+                (slot.id[0] ? !slot.id[sizeof(slot.id)-1] : slot.restore(presetRow)))
+                presetMask_ |= 1u<<(key-'1');
+        }
+        prefs.end();
+    }
     server_.begin(port);
     LOGI("HTTP", "Server started (TCP %u)", port);
 }
@@ -258,9 +276,12 @@ void HttpServer::closeStreamClient(const char* reason, bool discardPending) {
 }
 
 void HttpServer::clearSubscriptions() {
+    resumePlayer_ = false;
+    browseChannel_.clear();
     subServerStatus_ = false;
     subFirmwareStatus_ = false;
     subPlayerChannel_.clear();
+    displayChannel_.clear();
     subPlayerIdRaw_.clear();
     playerPushKnown_ = false;
     playerPower_ = true;
@@ -490,7 +511,9 @@ std::string HttpServer::currentPlayerStatusData(bool forcePlaying) {
     // playlist_timestamp bei Sender-/Playwechsel erneuern (s. Member).
     const char* stationName =
         slim_ != nullptr ? slim_->playback().station().name : "";
-    if (stationName != tsStationName_ || playing != tsPlaying_) {
+    const std::string title = currentPlayerTitle();
+    if (stationName != tsStationName_ || playing != tsPlaying_ || title != tsTitle_) {
+        tsTitle_ = title;
         tsStationName_ = stationName;
         tsPlaying_ = playing;
         nextPlaylistTimestamp();
@@ -499,14 +522,16 @@ std::string HttpServer::currentPlayerStatusData(bool forcePlaying) {
     std::snprintf(tsBuf, sizeof(tsBuf), "%.5f", playlistTs_);
     const std::string playerName =
         session_ != nullptr ? session_->effectiveName() : "";
-    return cometd::buildPlayerStatusData(conn, vol, playing,
-                                         currentPlayerTitle(), playing,
+    auto data = cometd::buildPlayerStatusData(conn, vol, playing,
+                                         title, playing,
                                          playerName, playerPower_, tsBuf,
                                          waiting || forcePlaying, stationName,
                                          playerPaused_ && playerPower_);
+    presets::appendStatus(data,presetMask_);
+    return data;
 }
 
-std::string HttpServer::dataForSlimCommand(const std::string& elementBody) {
+std::string HttpServer::dataForSlimCommand(const std::string& elementBody, bool defer) {
     const std::string command = cometd::extractSlimCommand(elementBody);
     stationstore::StationStore* store =
         slim_ != nullptr ? slim_->stationStore() : nullptr;
@@ -529,6 +554,66 @@ std::string HttpServer::dataForSlimCommand(const std::string& elementBody) {
     if (menuParam.empty()) menuParam = paramFromTokens(tokens, "menu");
     std::string itemId = cometd::extractSlimParam(elementBody, "item_id");
     if (itemId.empty()) itemId = paramFromTokens(tokens, "item_id");
+    const bool recall = command=="button";
+    if (tokens.size()>1 && (recall ||
+        (command=="jivefavorites" && tokens[1]=="set_preset"))) {
+        if (!store || !slim_->radioPeer(remoteIp_) ||
+            cometd::extractChannel(elementBody)!="/slim/request") return "{}";
+        const char key=presets::keyOf(recall ? tokens[1] : paramFromTokens(tokens,"key"),recall);
+        if (!key) return "{}";
+        auto& slot=saved[key-'1'];
+        const unsigned bit=1u<<(key-'1');
+        if (recall) {
+            const bool started=(presetMask_ & bit) && (slot.id[0]
+                ? slim_->selectStation(slot.id)
+                : slot.restore(presetRow) && slim_->playBrowserStation(presetRow));
+            if (started) {
+                playerPower_=true;
+                playerPaused_=false;
+            }
+            LOGI("PRESET","Taste %c Start=%d",key,started);
+            return currentPlayerStatusData(started);
+        }
+        presets::Slot next{};
+        bool ok=false;
+        const stationstore::StationEntry* local=nullptr;
+        if (!itemId.empty()) {
+            if (itemId.compare(0,3,"rb-")==0) {
+                const auto* row=browser_ ? rb::byId(*browser_,itemId) : nullptr;
+                if (row) ok=next.online(row->name,row->url,rb::formatOf(*row));
+            } else local=store->findById(itemId.c_str());
+        } else if (paramFromTokens(tokens,"playlist_index")=="0" &&
+                   (slim_->playback().active() || playerPaused_)) {
+            const auto& current=slim_->playback().station();
+            if (slim_->browserStation())
+                ok=next.online(current.name,current.url,current.format);
+            else if (store->current() && store->current()->url==current.url)
+                local=store->current();
+        }
+        if (local) {
+            std::strcpy(next.id,local->id);
+            ok=true;
+        }
+        if (ok && (!(presetMask_ & bit) || std::memcmp(&next,&slot,sizeof(slot)))) {
+            Preferences prefs;
+            const char name[]={key,0};
+            ok=prefs.begin("presets-v1",false) &&
+               prefs.putBytes(name,&next,sizeof(next))==sizeof(next);
+            prefs.end();
+            if (ok) {
+                slot=next;
+                presetMask_ |= bit;
+            }
+        }
+        LOGI("PRESET","Taste %c gespeichert=%d",key,ok);
+        playerPushKnown_=false;
+        if (hasStream_ && !displayChannel_.empty()) {
+            const std::string popup=std::string("{\"type\":\"showbriefly\",\"display\":{\"type\":\"popupplay\",\"duration\":2000,\"text\":[\"Taste ")+key+
+                (ok ? " gespeichert" : " nicht gespeichert")+"\",\"\"]}}";
+            pendingStreamEvents_.push_back(cometd::buildSlimDataEvent(displayChannel_,displayId_,popup));
+        }
+        return "{}";
+    }
     long offset = 0;
     long count = 0;
     if (command == "menu" || command == "radios" || command == "favorites") {
@@ -539,9 +624,18 @@ std::string HttpServer::dataForSlimCommand(const std::string& elementBody) {
     const bool browserList = browser_ && slim_ &&
         (menuParam == "rb" || menuParam.compare(0,3,"rb.") == 0);
 
+    auto browserData = [&]() {
+        browseChannel_.clear();
+        auto data=rb::browse(*browser_,menuParam,offset,count,
+                             slim_->playback().active(),defer);
+        browseOffset_=offset;
+        browseCount_=count;
+        browseRevision_=browser_->revision();
+        LOGI("HTTP","Radio Browser offset=%ld count=%ld geladen=%u",offset,count,browser_->loaded());
+        return data;
+    };
     if (command == "menu") {
-        if (browserList) return rb::browse(*browser_,menuParam,offset,count,
-                                          slim_->playback().active());
+        if (browserList) return browserData();
         if (store == nullptr) return cometd::buildMenuData();
         if (!menuParam.empty()) {
             LOGI("HTTP", "Slim 'menu' menu='%s' -> Senderliste", menuParam.c_str());
@@ -610,8 +704,7 @@ std::string HttpServer::dataForSlimCommand(const std::string& elementBody) {
             return dataForSlimCommand("{\"request\":[[\"status\"]]}");
         }
         if (store == nullptr) return cometd::buildMenuData();
-        if (browserList) return rb::browse(*browser_,menuParam,offset,count,
-                                          slim_->playback().active());
+        if (browserList) return browserData();
         LOGI("HTTP", "Slim '%s' menu='%s' -> Liste", command.c_str(),
              menuParam.c_str());
         return stationListData(*store, listKind, offset, count);
@@ -772,6 +865,7 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
                 // aktuellen serverstatus (wie LMS bei bestehendem Abo).
                 clientId_ = clientId;
                 subServerStatus_ = true;
+                resumePlayer_ = subPlayerChannel_.empty();
                 subStatusChannel_ = "/" + clientId + "/slim/serverstatus";
                 subStatusIdRaw_ = "1";
                 lastStatusPushMs_ = millis();
@@ -803,9 +897,13 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
             const std::string command = cometd::extractSlimCommand(el);
             LOGI("HTTP", "CometD %s command='%s'", channel.c_str(),
                  command.c_str());
-            const std::string data = dataForSlimCommand(el);
+            const bool defer=hasStream_ && !response.empty();
+            const std::string data = dataForSlimCommand(el,defer);
             event = cometd::buildSlimAckResponse(channel, clientId, idRaw);
-            if (!response.empty()) {
+            if (defer && data.empty()) {
+                browseChannel_=response;
+                browseId_=idRaw;
+            } else if (!response.empty()) {
                 const std::string dataEvent =
                     cometd::buildSlimDataEvent(response, idRaw, data);
                 if (command == "serverstatus") {
@@ -813,6 +911,9 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
                     subStatusChannel_ = response;
                     subStatusIdRaw_ = idRaw;
                     lastStatusPushMs_ = millis();
+                } else if (command=="displaystatus" && channel=="/slim/subscribe") {
+                    displayChannel_=response;
+                    displayId_=idRaw;
                 } else if (command == "firmwareupgrade") {
                     subFirmwareStatus_ = true;
                 } else if (cometd::isPlayerStatusSubscription(channel,
@@ -826,6 +927,7 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
                     // ueberschrieben – die Pushes erreichten das
                     // Player-Objekt nie (leere Wiedergabeliste am Radio).
                     subPlayerChannel_ = response;
+                    resumePlayer_ = false;
                     subPlayerIdRaw_ = idRaw;
                     lastPlaying_ =
                         slim_ != nullptr && slim_->playback().active();
@@ -834,6 +936,8 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
                     lastPushedPower_ = playerPower_;
                     lastPushedPaused_ = playerPaused_ && playerPower_;
                     lastPushedTitle_ = currentPlayerTitle();
+                    lastPushedStation_ = slim_ ? slim_->playback().station().name : "";
+                    lastPushedWaiting_ = lastPlaying_ && !slim_->playback().playing();
                     playerPushKnown_ = true;
                 }
                 if (hasStream_ || outcome.streamingConnect) {
@@ -871,6 +975,8 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
                 }
                 subStatusChannel_.clear();
                 subStatusIdRaw_.clear();
+            } else if (unsub.find("/slim/displaystatus/") != std::string::npos) {
+                displayChannel_.clear();
             } else if (unsub.find("/slim/firmwarestatus") !=
                        std::string::npos) {
                 subFirmwareStatus_ = false;
@@ -879,6 +985,7 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
                 // 3c/D-034: Das Radio hebt das playerstatus-Abo beim
                 // Server-/Spielerwechsel auf – Push-Ziel dann loeschen.
                 subPlayerChannel_.clear();
+                resumePlayer_ = false;
                 subPlayerIdRaw_.clear();
                 playerPushKnown_ = false;
                 lastPushedTitle_.clear();
@@ -1197,8 +1304,28 @@ void HttpServer::processRequestImpl() {
 
 void HttpServer::poll() {
     pollStreamClient();
+    pollBrowser();
     pollRequestClient();
     pollPushes();
+}
+
+void HttpServer::pollBrowser() {
+    if (browseChannel_.empty()) return;
+    if (!hasStream_ || !browser_ || !slim_ || browser_->revision()!=browseRevision_) {
+        browseChannel_.clear();
+        return;
+    }
+    try {
+        auto data=rb::browse(*browser_,"rb.last",browseOffset_,browseCount_,
+                             slim_->playback().active(),true);
+        if (data.empty()) return;
+        LOGI("HTTP","Radio Browser geladen=%u JSON=%u",browser_->loaded(),
+             static_cast<unsigned>(data.size()));
+        writeEventChunk(streamClient_,cometd::buildSlimDataEvent(browseChannel_,browseId_,data));
+    } catch (...) {
+        LOGW("HTTP","Radio Browser: Speicher knapp");
+    }
+    browseChannel_.clear();
 }
 
 void HttpServer::pollStreamClient() {
@@ -1233,7 +1360,20 @@ void HttpServer::pollPushes() {
     }
     // Etappe 3c: Play-/Volumenwechsel an den playerstatus-Kanal pushen,
     // damit das Radio Now-Playing und Lautstaerke aktuell zeigt.
-    if (!subPlayerChannel_.empty() && playerPushKnown_) {
+    if (resumePlayer_ && conn) {
+        // HELO kann nach dem HTTP-Reconnect eintreffen. Ein echtes Abo
+        // hat Vorrang. Keine erfundene Request-ID an den Client senden.
+        char mac[18];
+        formatMac(session_->helo().mac,mac);
+        try {
+            subPlayerChannel_=cometd::resumePlayerChannel(clientId_,mac);
+            subPlayerIdRaw_.clear();
+            playerPushKnown_=false;
+            resumePlayer_=false;
+            LOGI("HTTP","playerstatus nach Reconnect aktiv=%d",!subPlayerChannel_.empty());
+        } catch (...) { return; }
+    }
+    if (!subPlayerChannel_.empty()) {
         // active() statt playing(): START_SENT zaehlt schon als "play"
         // (s. currentPlayerStatusData) – kein Stop-Flackern beim Wechsel.
         const bool playingNow =
@@ -1245,7 +1385,11 @@ void HttpServer::pollPushes() {
         // den ganzen Sender ueber nur den Sendernamen.
         try {
             const std::string titleNow = currentPlayerTitle();
-            if (playingNow != lastPlaying_ || pausedNow != lastPushedPaused_ ||
+            const char* stationNow = slim_ ? slim_->playback().station().name : "";
+            const bool waitingNow = playingNow && !slim_->playback().playing();
+            if (!playerPushKnown_ || lastPushedStation_ != stationNow ||
+                waitingNow != lastPushedWaiting_ ||
+                playingNow != lastPlaying_ || pausedNow != lastPushedPaused_ ||
                 volNow != lastPushedVolume_ ||
                 playerPower_ != lastPushedPower_ || titleNow != lastPushedTitle_) {
                 const std::string event = cometd::buildSlimDataEvent(
@@ -1259,8 +1403,11 @@ void HttpServer::pollPushes() {
                 // geloescht haben; Push-Stand entsprechend nachfuehren.
                 lastPushedPaused_ = playerPaused_ && playerPower_ && !playingNow;
                 lastPushedTitle_ = titleNow;
-                LOGD("HTTP", "CometD Push playerstatus: %.256s",
-                     event.c_str());
+                lastPushedStation_ = stationNow;
+                lastPushedWaiting_ = waitingNow;
+                playerPushKnown_ = true;
+                LOGI("HTTP", "playerstatus gesendet play=%d waiting=%d Sender=%.63s",
+                     playingNow, waitingNow, stationNow);
             }
         } catch (...) {
             // bad_alloc bei fragmentiertem Heap (D-054): Push

@@ -42,15 +42,18 @@ char formatOf(const Station& s) {
 }
 
 const Station* byId(const RadioBrowserClient& b, const std::string& id) {
-    for (unsigned i=0; i<b.page().count; ++i) {
-        if (id==idFor(b.revision(),i) && formatOf(b.page().rows[i]))
-            return &b.page().rows[i];
+    for (unsigned i=0; i<b.loaded(); ++i) {
+        if (id==idFor(b.revision(),i)) {
+            const Station* s=b.at(i);
+            return s && formatOf(*s) ? s : nullptr;
+        }
     }
     return nullptr;
 }
 
 std::string browse(RadioBrowserClient& b, const std::string& menu,
-                   long offset, long count, bool busy) {
+                   long offset, long count, bool busy, bool singleStep) {
+    if (offset<0 || offset>long(kMenuSize+2)) return message("Ungültige Position");
     unsigned total=0;
     std::string items;
     // Das Fenster der Radio-Anfrage ist unabhängig von der API-Seite.
@@ -67,7 +70,8 @@ std::string browse(RadioBrowserClient& b, const std::string& menu,
     const char* cmd=nullptr;
     const char* arg=nullptr;
     const std::string rev=std::to_string(b.revision());
-    if (menu=="rb.next."+rev) cmd="RADIO:NEXT?";
+    if (offset>0) cmd=nullptr; // Folgefenster derselben Radio-Liste
+    else if (menu=="rb.next."+rev) cmd="RADIO:NEXT?";
     else if (menu=="rb.prev."+rev) cmd="RADIO:PREV?";
     else {
         const Choice* selected=nullptr;
@@ -79,7 +83,9 @@ std::string browse(RadioBrowserClient& b, const std::string& menu,
     if (cmd && offset==0) {
         if (busy) return message("Für neue Suche zuerst Pause drücken");
         char response[1600];
-        const char* error=b.command(cmd,arg,response);
+        const char* error=menu=="rb.next."+rev ? b.moveMenu(true) :
+                          menu=="rb.prev."+rev ? b.moveMenu(false) :
+                          b.command(cmd,arg,response);
         if (error && !std::strcmp(error,"DNS or TLS connect failed"))
             return message("Sichere Verbindung fehlgeschlagen (DNS/TLS)");
         if (error) return message(!std::strcmp(error,"No next page")
@@ -87,17 +93,30 @@ std::string browse(RadioBrowserClient& b, const std::string& menu,
     }
     if (!b.revision()) return message("Zuerst eine Suche auswählen");
     if (!b.page().count) return message("Keine Treffer");
+    const unsigned wanted=count>0 && count<long(kMenuSize)-offset
+        ? unsigned(offset+count) : kMenuSize;
+    bool fetched=cmd!=nullptr;
+    while (!busy && b.loaded()<wanted && b.more()) {
+        // Im Streaming-Betrieb nach jedem API-Block zur Hauptschleife.
+        if (singleStep && fetched) return {};
+        if (b.extend()) return message("Nachladen fehlgeschlagen. Letzte Suche öffnen.");
+        fetched=true;
+    }
     const auto current=std::to_string(b.revision());
-    for (unsigned i=0; i<b.page().count; ++i) {
-        const Station& s=b.page().rows[i];
+    const unsigned visible=b.more() && !busy ? kMenuSize : b.loaded();
+    items.reserve((b.loaded()>unsigned(offset) ? b.loaded()-offset : 0)*210);
+    for (unsigned i=0; i<b.loaded(); ++i) {
+        const Station& s=*b.at(i);
         if (!formatOf(s)) append(note(std::string(s.name)+" (nicht unterstützt)"));
         else append(cometd::buildStationMenuItemJson(s.name,idFor(b.revision(),i),"rb.last"));
     }
-    if (b.page().count==b.limit()) append(folder("Weiter","rb.next."+current));
+    total=visible;
+    if (visible==kMenuSize && b.more()) append(folder("Weiter","rb.next."+current));
+    else if (busy && b.more()) append(note("Zum Nachladen Pause drücken"));
     if (b.offset()) append(folder("Zurück","rb.prev."+current));
     return cometd::buildSlimBrowseData(total,offset,
         "Radio Browser · "+std::to_string(b.offset()+1)+"–"+
-        std::to_string(b.offset()+b.page().count),
+        std::to_string(b.offset()+visible),
         cometd::buildStationListBaseActionsJson("radios","rb.last"),
         "{\"windowStyle\":\"text_list\"}",items);
 }

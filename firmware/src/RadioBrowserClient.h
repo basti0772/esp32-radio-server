@@ -1,9 +1,12 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 namespace rb {
 constexpr unsigned kMaxPage = 10;
+constexpr unsigned kMenuSize = 50;
 struct Options {
     unsigned limit = 10;
     uint32_t offset = 0;
@@ -39,7 +42,20 @@ class RadioBrowserClient {
     uint32_t offset() const { return offset_; }
     unsigned limit() const { return options_.limit; }
     uint32_t revision() const { return revision_; }
+    // Die erste API-Seite bleibt separat fuer SCPI. Weitere Treffer
+    // speichern nur die benoetigten Strings bis zur naechsten Suche.
+    unsigned loaded() const { return page_.count + extra_.size(); }
+    bool more() const { return more_; }
+    const char* extend();
+    const char* moveMenu(bool forward);
+    const Station* at(unsigned index) const;
  private:
+    struct Compact { std::string name, url, codec; bool hls; };
+    std::vector<Compact> extra_;
+    mutable Station scratch_{};
+    bool more_ = false;
+    const char* fetch(const char* filter, uint32_t offset, unsigned limit, Page& candidate);
+    void commitPage(const Page& candidate, uint32_t offset);
     Transport& io_;
     Options options_;
     unsigned mirror_;

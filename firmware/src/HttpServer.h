@@ -70,7 +70,11 @@ class HttpServer {
     // Verarbeitet eine /slim/*-Nachricht vollstaendig (Etappe 3c):
     // parst Tokens/Parameter aus dem Element und liefert Ergebnisdaten
     // (inkl. Seiteneffekte Play/Stop/Lautstaerke/Senderauswahl).
-    std::string dataForSlimCommand(const std::string& elementBody);
+    std::string dataForSlimCommand(const std::string& elementBody, bool defer=false);
+    void pollBrowser();
+    std::string browseChannel_, browseId_;
+    long browseOffset_=0, browseCount_=0;
+    uint32_t browseRevision_=0;
     // Playerstatus in LMS-Form aus aktuellem Zustand (3c). forcePlaying
     // meldet eine gerade abgesetzte Play-Aktion als "play", bevor RESP/
     // cont den Erfolg bestaetigen (wie LMSs synchrone Playlist-Aktion).
@@ -122,6 +126,11 @@ class HttpServer {
     bool lastPlaying_ = false;
     uint8_t lastPushedVolume_ = 0;
     bool playerPushKnown_ = false;
+    bool resumePlayer_ = false;
+    uint8_t presetMask_ = 0;
+    std::string displayChannel_, displayId_;
+    bool lastPushedWaiting_ = false;
+    std::string lastPushedStation_;
     // Power-Zustand des Radios (['power','0'/'1'] vom Radio, 3c/D-034);
     // power aus stoppt die Wiedergabe wie LMS.
     bool playerPower_ = true;
@@ -138,6 +147,7 @@ class HttpServer {
     // (Hardwaretest 3c). Nur wachsend, aus millis() abgeleitet.
     double playlistTs_ = 0.0;
     std::string tsStationName_;
+    std::string tsTitle_;
     bool tsPlaying_ = false;
     double nextPlaylistTimestamp();
     std::string subStatusChannel_;   // z. B. "/<cid>/slim/serverstatus"

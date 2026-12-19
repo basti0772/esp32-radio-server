@@ -16,6 +16,7 @@
 #include "PlayerSession.h"
 #include "ScpiCommands.h"
 #include "RadioBrowserMenu.h"
+#include "RadioPresets.h"
 #include "StreamProgress.h"
 #include "StationStore.h"
 #include "SlimProtoParser.h"
@@ -741,7 +742,22 @@ void testMenuProtocol() {
     CHECK(psOff.find("\"item_loop\"") == std::string::npos);
     CHECK(ps.find("\"power\":1") != std::string::npos);
 
-    // Nur /slim/subscribe setzt den playerstatus-Push-Kanal (D-034):
+    // Nach ESP-Neustart kommt ggf. nur /meta/reconnect mit alter Sitzung.
+    const auto restored=cometd::resumePlayerChannel("abcd1234","02:00:00:00:00:01");
+    CHECK(restored=="/abcd1234/slim/playerstatus/02:00:00:00:00:01");
+    CHECK(cometd::resumePlayerChannel("abcd1234","00:00:00:00:00:00").empty());
+    CHECK(cometd::resumePlayerChannel("abcd/234","02:00:00:00:00:01").empty());
+    CHECK(cometd::resumePlayerChannel("abcd1234","02:00:00:00:00/01").empty());
+    for (const char* name : {"Sender A","Sender B"}) {
+        const auto data=cometd::buildPlayerStatusData(true,2,true,"Gleicher Titel",
+            true,"Test",true,"10.0",false,name,false);
+        const auto push=cometd::buildSlimDataEvent(restored,"",data);
+        CHECK(push.find("\"album\":\""+std::string(name)+"\"")!=std::string::npos);
+        CHECK(push.find("waitingToPlay")==std::string::npos);
+        CHECK(push.find("\"id\":\"\"")!=std::string::npos);
+    }
+
+    // Nur /slim/subscribe registriert einen expliziten Push-Kanal (D-034):
     // das begleitende ["status"]-Request auf /slim/request darf nicht
     // als Abo gelten, sonst landen Pushes am Player-Objekt vorbei.
     CHECK(cometd::isPlayerStatusSubscription(
@@ -2192,6 +2208,52 @@ struct BrowserFixture : rb::Transport {
     }
 };
 
+void testWifiConsole() {
+    ScpiHandler parser;
+    ScpiStatus st{};
+    ScpiResult result;
+    auto run=[&](const std::string& line) {
+        parser.handle(line.c_str(),st,result);
+        CHECK(!std::strstr(result.response,"sample-key"));
+        CHECK(!std::strstr(parser.lastErrorMessage(),"sample-key"));
+        CHECK(result.action==ScpiAction::kNone);
+        return result.ok;
+    };
+    CHECK(run("NET:WIFI?"));
+    CHECK_STREQ(result.response,"DEFAULT");
+    CHECK(!run("NET:WIFI \"Test\",\"sample-key\""));
+    CHECK(result.errorCode==-1200);
+    static int writes=0;
+    st.stageWifi=[](const wificonfig::Profile* v) {
+        ++writes;
+        if (v) {
+            CHECK_STREQ(v->ssid,"Köln, \"West\"");
+            CHECK_STREQ(v->password,"sample-key:1\\2 ");
+        }
+        return true;
+    };
+    CHECK(run(R"(net:wifi "Köln, ""West""", "sample-key:1\2 ")"));
+    CHECK_STREQ(result.response,"OK");
+    CHECK(run("NET:WIFI:DEFAULT"));
+    for (const char* s: {"NET:WIFI", "NET:WIFI? sample-key", "NET:WIFI:DEFAULT extra",
+            "NET:WIFI \"\",\"sample-key\"", "NET:WIFI \"x\",\"1234567\"",
+            "NET:WIFI \"x\",\"sample-key\" extra", "NET:WIFI \"x\",\"sample-key",
+            "NET:WIFI \"x\",\"sample-key\n\"", "NET:WIFI \"x\" \"sample-key\""}) {
+        CHECK(!run(s));
+        CHECK(result.errorCode==-101);
+    }
+    CHECK(writes==2);
+    wificonfig::Profile profile{};
+    auto value=[](size_t a,size_t b){
+        return "\""+std::string(a,'a')+"\",\""+std::string(b,'b')+"\"";
+    };
+    CHECK(wificonfig::parse(value(32,63).c_str(),profile));
+    CHECK(wificonfig::parse(value(1,8).c_str(),profile));
+    CHECK(!wificonfig::parse(value(33,8).c_str(),profile));
+    CHECK(!wificonfig::parse(value(1,64).c_str(),profile));
+    CHECK(!profile.ssid[0] && !profile.password[0]);
+}
+
 void testStreamProgress() {
     using namespace streamprogress;
     Monitor guard;
@@ -2234,9 +2296,9 @@ void testRadioBrowserMenu() {
     io.body(R"([{"name":"Köln","url":"https://one.test/a","codec":"MP3"},{"name":"Live","url":"http://two.test","codec":"AAC","hls":1}])");
     auto menu=rb::browse(b,"rb.de",0,10,false);
     CHECK(menu.find("Köln")!=std::string::npos && menu.find("one.test")==std::string::npos);
-    CHECK(menu.find("rb.next.1")!=std::string::npos);
+    CHECK(menu.find("rb-1-9")!=std::string::npos);
     CHECK(rb::byId(b,"rb-1-1") && !rb::byId(b,"rb-1-2"));
-    CHECK(rb::browse(b,"rb.last",0,10,true)==menu);
+    CHECK(rb::browse(b,"rb.last",0,10,true).find("Köln")!=std::string::npos);
     ScpiStatus st{};
     st.browser=&b;
     ScpiHandler parser;
@@ -2251,9 +2313,66 @@ void testRadioBrowserMenu() {
     parser.handle("RADIO:PLAY 1",st,result);
     CHECK(result.ok && result.action==ScpiAction::kBrowserPlay && result.browserIndex==0);
     io.body(R"([{"name":"Jazz","url":"http://three.test/live","codec":"AAC"}])");
-    CHECK(rb::browse(b,"rb.next.1",0,10,false).find("rb.prev.2")!=std::string::npos);
+    CHECK(rb::browse(b,"rb.last",10,10,false).find("rb-1-11")!=std::string::npos);
+    CHECK(b.loaded()==11 && !b.more());
+    CHECK(rb::browse(b,"rb.top",0,10,false).find("Jazz")!=std::string::npos);
     CHECK(!rb::byId(b,"rb-1-1") && rb::byId(b,"rb-2-1"));
-    CHECK(b.offset()==2 && io.hosts.size()==2);
+    CHECK(b.offset()==0 && io.hosts.size()==7);
+}
+
+void testRadioBrowserFifty() {
+    BrowserFixture io;
+    rb::RadioBrowserClient b(io);
+    auto block=[&](unsigned start,unsigned n) {
+        std::string json="[";
+        for(unsigned i=0;i<n;++i) {
+            std::string pos=std::to_string(start+i);
+            if(i) json+=",";
+            json+=R"({"name":"Köln )"+pos+R"(","url":"https://radio.test/)"+pos+R"(","codec":"MP3"})";
+        }
+        io.body(json+"]");
+    };
+    std::string list;
+    for(unsigned i=0;i<5;++i) {
+        block(i*10+1,10);
+        list=rb::browse(b,i?"rb.last":"rb.fr",0,200,false,true);
+        CHECK(list.empty()==(i!=4));
+        CHECK(b.revision()==1 && b.loaded()==(i+1)*10);
+        CHECK(io.request.find("limit=10&offset="+std::to_string(i*10)+" ")!=std::string::npos);
+    }
+    CHECK(list.find("\"count\":51,")!=std::string::npos);
+    CHECK(list.find("rb.next.1")!=std::string::npos);
+    CHECK(list.find("https://")==std::string::npos);
+    for(unsigned i=1;i<=50;++i) {
+        const auto* s=rb::byId(b,"rb-1-"+std::to_string(i));
+        CHECK(s && s->url==std::string("https://radio.test/")+std::to_string(i));
+    }
+    CHECK(!rb::byId(b,"rb-1-51"));
+    presets::Slot saved{};
+    const auto* last=rb::byId(b,"rb-1-50");
+    CHECK(last && saved.online(last->name,last->url,rb::formatOf(*last)));
+    CHECK(b.page().count==10 && b.offset()==0);
+    auto window=rb::browse(b,"rb.fr",9,2,false);
+    CHECK(window.find("Köln 10")!=std::string::npos && window.find("Köln 11")!=std::string::npos);
+    CHECK(window.find("Köln 12")==std::string::npos && io.hosts.size()==5);
+    block(51,3);
+    list=rb::browse(b,"rb.next.1",0,200,false);
+    CHECK(b.offset()==50 && b.loaded()==3 && !rb::byId(b,"rb-1-11"));
+    rb::Station restored{};
+    CHECK(saved.restore(restored));
+    CHECK_STREQ(restored.url,"https://radio.test/50");
+    CHECK_STREQ(restored.name,"Köln 50");
+    CHECK(list.find("rb.prev.2")!=std::string::npos && list.find("Weiter")==std::string::npos);
+    CHECK(rb::browse(b,"rb.next.1",0,200,false).find("veraltet")!=std::string::npos);
+    block(1,10);
+    rb::browse(b,"rb.prev.2",0,10,false);
+    CHECK(b.offset()==0 && b.loaded()==10 && io.hosts.size()==7);
+    io.body("broken");
+    CHECK(rb::browse(b,"rb.last",10,10,false).find("fehlgeschlagen")!=std::string::npos);
+    CHECK(b.loaded()==10 && rb::byId(b,"rb-3-10"));
+    block(11,0);
+    rb::browse(b,"rb.last",0,200,false);
+    CHECK(b.loaded()==10 && !b.more());
 }
 
 void testRadioBrowser() {
@@ -2376,10 +2495,40 @@ int replayBrowser(const char* file) {
 }
 }  // namespace
 
+void testRadioPresets() {
+    const auto actions=cometd::buildStationListBaseActionsJson("radios","rb.last");
+    for (char key='1';key<='6';++key) {
+        std::string k(1,key);
+        CHECK(actions.find("\"set-preset-"+k+"\"")!=std::string::npos);
+        CHECK(actions.find("\"jivefavorites\",\"set_preset\",\"key:"+k+"\"")!=std::string::npos);
+        CHECK(presets::keyOf(k,false)==key);
+        CHECK(presets::keyOf("preset_"+k+".single",true)==key);
+    }
+    CHECK(!presets::keyOf("0",false) && !presets::keyOf("7",false));
+    CHECK(!presets::keyOf("",false) && !presets::keyOf("11",false));
+    CHECK(!presets::keyOf("preset_1.hold",true));
+    CHECK(!presets::keyOf("preset_7.single",true));
+    CHECK(!presets::keyOf("preset_1.singleX",true));
+    std::string data="{\"ok\":1}";
+    presets::appendStatus(data,33);
+    CHECK(data=="{\"ok\":1,\"preset_loop\":[1,0,0,0,0,1,0,0,0,0]}");
+    presets::Slot slot{};
+    rb::Station row{};
+    CHECK(!slot.restore(row));
+    CHECK(!slot.online("X",std::string(320,'a').c_str(),'a'));
+    CHECK(slot.online("Test","https://radio.test/live",'a'));
+    CHECK(slot.restore(row) && rb::formatOf(row)=='a');
+    slot.url[319]='a';
+    CHECK(!slot.restore(row));
+}
+
 int main(int argc, char** argv) {
     if (argc==3 && !std::strcmp(argv[1],"--radio-response")) return replayBrowser(argv[2]);
     testRadioBrowserMenu();
+    testRadioBrowserFifty();
+    testRadioPresets();
     testStreamProgress();
+    testWifiConsole();
     testRadioBrowser();
     testDiscovery();
     testParserFraming();
