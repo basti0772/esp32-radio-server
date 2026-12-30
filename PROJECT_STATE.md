@@ -60,3 +60,11 @@ Keine neuen SCPI-Kommandos. Nach dem Flash Version mit *IDN? prüfen.
 Beide lokalen Builds und das Manifest erfolgreich. Details TEST_REPORT §32.
 Offen sind der Schreibtest im Browser auf Testhardware und die
 Versionshistorie. Als Nächstes Pages-Deployment verifizieren.
+
+## 4w · Veröffentlichung am 30.12.2026
+Bestätigt · Pages auf GitHub Actions umgestellt. [Build und Deployment](https://github.com/basti0772/esp32-radio-server/actions/runs/52785342214)
+für 215682d erfolgreich. Sieben Webdateien identisch zum lokalen Stand.
+Manifest 0.16.0-usb und alle acht Dateien anhand von Länge und SHA-256
+live geprüft. Chrome lädt den Treiber und bietet das Update als Standard an.
+Lokale Tests bei 360 und 1280 Pixeln, Sprachwechsel und Löschsperre bestanden.
+Nächster Schritt ist der echte Browser-Schreibtest an einem Testgerät.

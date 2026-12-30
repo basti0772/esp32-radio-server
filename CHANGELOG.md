@@ -824,3 +824,6 @@ Alle wesentlichen Änderungen dieses Projekts. Format orientiert sich an
 - Hinzugefügt · Browser-Installer, zweisprachiger Fortschritt, Prüfungen,
   automatischer Pages-Build mit Treiber und öffentlicher Firmware für zwei Chips.
 - Geändert · Verlinkung im WLAN-Dialog nur bei freiem Port.
+
+### 30.12.2026 · 4w · Deployment
+- Geändert · PROJECT_STATE.md um den Live-Test des Installers ergänzt.
