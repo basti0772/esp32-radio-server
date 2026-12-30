@@ -23,4 +23,4 @@ Die Webseite hat kein Backend. Das Passwort wird über USB im Klartext übertrag
 
 ## Lokaler Test
 
-Im Projektordner `python -m http.server 8742 --bind 127.0.0.1 --directory docs` starten und http://127.0.0.1:8742/ öffnen. Automatisierte Tests mit `node --test tests/usb.test.mjs`. Pages-Quelle ist main, Ordner /docs. Weitere Details in [SCPI_COMMANDS.md](SCPI_COMMANDS.md).
+Im Projektordner `python -m http.server 8742 --bind 127.0.0.1 --directory docs` starten und http://127.0.0.1:8742/ öffnen. Automatisierte Tests mit `node --test tests/usb.test.mjs`. Für den [Installer](FLASH.md) ergänzt GitHub Actions die Build-Artefakte. Weitere Details in [SCPI_COMMANDS.md](SCPI_COMMANDS.md).

@@ -25,6 +25,9 @@ function notice(key,error=false){
  $('msg').classList.toggle('error',error)
 }
 function render(){
+ $('installer').textContent=linked||busy?t('closeUSB'):t('installer')
+ if(linked||busy)$('installer').removeAttribute('href')
+ else $('installer').href='flash.html'
  $('connect').disabled=!supported||busy
  $('connect').textContent=t(linked?'disconnect':'connect')
  $('status').textContent='USB · '+t(linked?'on':'off')

@@ -483,6 +483,9 @@ Commit-Titel `Stage 04v - Prepare the shared GitHub Pages interface`
 
 ### 4w – Firmware-Build und Web-Flasher
 
+30.12.2026 · Nutzerauftrag für die Veröffentlichung des Installers
+mittels GitHub Actions und Pages. Weitere Etappen bleiben offen.
+
 Saubere, versionierte Firmware aus öffentlichen Quellen erzeugen.
 Manifest aus Builddaten, Offset- und Partitionsprüfung, ESP Web Tools,
 Versionswahl, Fortschritt, Fehler, BOOT/RESET und Treiberhilfe.

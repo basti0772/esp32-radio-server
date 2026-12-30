@@ -1773,3 +1773,13 @@ Offen · Vollständiger Browser-Gerätelauf, automatischer Rückfall ohne
 manuellen Neustart, physisches Abziehen, Reset der Profile, Edge,
 WROVER und klassischer ESP32 am Gerät. 4t, 4u, übrige 4v-Ziele offen.
 Nächster Schritt ist der Browser-Gerätetest bei besserem Empfang.
+
+## 32 · 4w · 30.12.2026
+Bestätigt · Saubere lokale Builds aus öffentlichem Stand 3065c20
+mit leeren WLAN-Vorgaben, Core 4.0.0, NodeMCU-32S 1.332.627 Byte und S2
+1.310.620 Byte laut Compiler. Upload-Rezept und beide Manifeste lokal
+geprüft, Treiber gebündelt und importiert. Partitionstabelle und OTA
+der lokalen Sicherung des klassischen ESP32 stimmen überein. 35 Python-
+und je 2.553 C++-Prüfungen bestanden. 9 Node-Tests bestanden, davon vier
+simulierte Installer-Tests mit Chip-, Größen-, Layout- und Hashfehlern.
+Offen · Echter Browser-Schreibtest, S2-Bootloader und Löschvorgang.

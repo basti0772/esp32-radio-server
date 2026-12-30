@@ -819,3 +819,8 @@ Alle wesentlichen Änderungen dieses Projekts. Format orientiert sich an
 
 ### 30.12.2026 · Teilauftrag 4v · Veröffentlichung
 - Geändert · PROJECT_STATE.md um bestätigten Pages-Abruf und Layouttest ergänzt.
+
+## 2026-12-30 · 4w
+- Hinzugefügt · Browser-Installer, zweisprachiger Fortschritt, Prüfungen,
+  automatischer Pages-Build mit Treiber und öffentlicher Firmware für zwei Chips.
+- Geändert · Verlinkung im WLAN-Dialog nur bei freiem Port.

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>ESP32 Radio Server · Firmware</title>
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/flash.css">
+<script type="module" src="js/flash.js"></script>
+</head><body>
+<header><nav><strong><span class="logo">▂▅▇▃</span> ESP32 Radio Server</strong>
+<a href="./" data-i="back"></a><a href="https://github.com/basti0772/esp32-radio-server">GitHub ↗</a>
+<button id="lang">EN</button><button id="theme" aria-label="Theme">◐</button></nav></header>
+<main>
+<div class="intro"><small>USB / WEB SERIAL</small><h1 data-i="title"></h1><p data-i="intro"></p></div>
+<section class="hero"><div><small>ESP32 RADIO SERVER</small><h2 id="version">…</h2></div>
+<a href="firmware/manifest.json" target="_blank" rel="noopener">SHA-256 ↗</a></section>
+<div class="grid">
+<section><h2 data-i="target"></h2>
+<fieldset disabled id="config">
+<label for="chip" data-i="board"></label>
+<select id="chip"><option value="ESP32">ESP32 · NodeMCU-32S</option><option value="ESP32-S2">ESP32-S2 · USB CDC</option></select>
+<label for="mode" data-i="mode"></label>
+<select id="mode"><option value="update" data-i="update"></option><option value="install" data-i="install"></option></select>
+<p id="info"></p>
+<label class="check" id="eraseRow" hidden><input type="checkbox" id="erase"><span data-i="erase"></span></label>
+<button class="primary" id="start" data-i="start"></button>
+</fieldset>
+<progress id="bar" hidden max="100"></progress><div id="msg" role="status" aria-live="polite"></div>
+<a href="./" id="next" hidden data-i="next"></a></section>
+<section><h2 data-i="before"></h2>
+<ol><li data-i="one"></li><li data-i="two"></li><li id="boot"></li><li data-i="four"></li></ol>
+<p data-i="warning"></p></section>
+</div><footer><a href="firmware/licenses.txt">esptool-js · Apache 2.0 ↗</a></footer>
+</main></body></html>

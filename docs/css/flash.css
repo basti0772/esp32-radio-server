@@ -1,0 +1,16 @@
+.hero{padding:22px 26px;margin-bottom:18px}
+.hero a{color:#8fddcc}
+.grid{align-items:start}
+ol{padding-left:24px}
+li{padding:6px 0 10px 6px}
+li::marker{font-weight:bold;color:var(--accent)}
+.check{display:flex;align-items:start;gap:12px;margin:16px 0;color:var(--warn)}
+[hidden]{display:none}
+input[type=checkbox]{width:20px;height:20px;flex-shrink:0;accent-color:var(--warn)}
+#info{font-size:15px;margin-bottom:20px}
+#bar{margin-top:22px}
+#next{color:var(--accent)}
+select{margin:0}
+#msg{padding-bottom:0}
+#msg:empty{padding:0}
+#config:has(#erase:checked) .primary{background:#a73229;color:white}

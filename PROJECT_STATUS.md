@@ -95,3 +95,7 @@ python tests/run_tests.py
 
 Der letzte Befehl erzeugt einen lokalen Build ohne Upload. Vorhandene
 Secrets.h und lokale Binärdateien dürfen nicht veröffentlicht werden.
+
+## 4w · 30.12.2026
+[USB-Installer](docs/FLASH.md) mit getrennter Neuinstallation und
+Updateprüfung. Testgrenzen siehe TEST_REPORT §32.

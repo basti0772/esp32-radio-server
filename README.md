@@ -1,4 +1,11 @@
 # Logitech Radio MiniServer
+## [Firmware im Browser installieren](https://basti0772.github.io/esp32-radio-server/flash.html)
+
+ESP32 oder ESP32-S2 mit 4 MiB Flash auswählen. Ein Update prüft die
+Partitionen und behält die Einstellungen. Die Neuinstallation löscht
+alle Daten nach separater Bestätigung. [Anleitung](docs/FLASH.md)
+
+
 ## [WLAN über USB einrichten](https://basti0772.github.io/esp32-radio-server/)
 
 Mit Chrome oder Edge am Desktop den ESP32 wählen und das 2,4-GHz-WLAN

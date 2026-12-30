@@ -199,3 +199,7 @@ belegt (Model baby, Firmware 7.7.3-r16676). Details TEST_REPORT §11.3–§11.8.
 - **Pfade:** Python `$py = "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe"` (nicht `python`-Stub); Git `C:\Program Files\Git\cmd\git.exe`. Serienzugriff COM4 ohne pyserial: `.NET`-SerialPort-Skript `%TEMP%\opencode\serial_tool.ps1` (nicht versioniert).
 - **Verboten ohne Freigabe:** Installation, Netz-/ICS-Änderung, Aufnahme, Flash/Radioeingriff, Remote/Push. Keine Secrets committen. Fakten kennzeichnen (*bestätigt/plausibel/unbelegt*), nichts erfinden.
 - ICS ist aktiv (`198.51.100.1/24`). Generelle Flash-Freigabe vom 18.12.2026 für den Projekt-ESP32. Die Logitech-Firmware bleibt unangetastet.
+
+## 4w · 30.12.2026
+Installer für die aktuelle Version vorbereitet. Siehe PROJECT_STATE.md
+und TEST_REPORT §32. Browser-Schreibtest offen.

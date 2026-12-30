@@ -50,3 +50,13 @@ https://basti0772.github.io/esp32-radio-server/ lieferte HTTP 200.
 HTML, CSS und fünf JS-Module bytegleich zum lokalen Commit d57e1ef.
 Chrome live mit aktivem USB-Auswahlknopf, bei 360 und 1280 Pixeln
 ohne horizontales Überlaufen. Offene Hardwaretests siehe oben.
+
+## 4w · 30.12.2026 · Browser-Installer
+Ziel ist der Flash aus Pages für ESP32 und S2. docs/flash.html,
+css/flash.css und js/flash*.js trennen Bedienung und Updateprüfung vom
+WLAN-Dialog. web/installer/ und .github/workflows/pages.yml bauen aus
+öffentlichen Quellen und bündeln Treiber, Lizenzen und Manifest.
+Keine neuen SCPI-Kommandos. Nach dem Flash Version mit *IDN? prüfen.
+Beide lokalen Builds und das Manifest erfolgreich. Details TEST_REPORT §32.
+Offen sind der Schreibtest im Browser auf Testhardware und die
+Versionshistorie. Als Nächstes Pages-Deployment verifizieren.

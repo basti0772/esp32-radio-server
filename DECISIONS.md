@@ -1590,3 +1590,11 @@ hexadezimal, um Zeilengrenzen zu schützen. Ein NVS-Marker unterscheidet
 Fehlversuche auch bei identischer SSID. Pro Test entstehen zusätzliche
 NVS-Schreibzugriffe. Das Terminal erlaubt nur Diagnoseabfragen.
 Der Installer und die Radioansicht bleiben separate Aufgaben.
+
+## D-076 · Installer als eigenes Pages-Dokument
+Ein allgemeiner Installationsdialog genügt für den geforderten Vergleich
+von OTA-Daten und Partitionen nicht. Daher direkt Espressifs esptool-js
+mit eigener Prüfung statt des ESP-Web-Tools-Dialogs. GitHub Actions
+erzeugt ein gemeinsames Pages-Artefakt ohne Binärdateien in Git. Nur
+die aktuelle Version steht bereit. Der WLAN-Dialog behält connect-src
+'none'. Die Flash-Seite lädt nur eigene Dateien und erhält kein Passwort.

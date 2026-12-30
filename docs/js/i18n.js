@@ -1,4 +1,5 @@
 const strings={
+installer:['Firmware flashen →','Flash firmware →'],closeUSB:['Zum Flashen USB trennen','Disconnect USB to flash'],
 guide:['Anleitung','Guide'],title:['WLAN einrichten','WiFi configuration'],
 intro:['Schließe den ESP32 mit einem USB-Datenkabel an und wähle seinen Anschluss aus.','Connect your ESP32 with a USB data cable and select its port.'],
 network:['Netzwerk · 2,4 GHz','Network · 2.4 GHz'],name:['Netzwerkname (SSID)','Network name (SSID)'],scan:['Suchen','Scan'],pass:['WLAN-Passwort','WiFi password'],show:['Anzeigen','Show'],hide:['Verbergen','Hide'],

@@ -1,0 +1,58 @@
+name: Radio firmware and Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: radio-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: '1.4.1'
+      - name: Check public sources and USB tests
+        run: |
+          test ! -e firmware/include/Secrets.h
+          node --test tests/*.test.mjs
+      - name: Prepare site and Web Serial driver
+        run: |
+          cp -r docs _site
+          cd web/installer
+          npm ci --ignore-scripts --no-audit --no-fund
+          node bundle.mjs ../../_site/firmware
+      - name: Install pinned ESP32 platform
+        run: |
+          index=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install esp32:esp32@4.0.0 --additional-urls "$index"
+      - name: Build and verify both images
+        run: python web/installer/build.py --out _site/firmware
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

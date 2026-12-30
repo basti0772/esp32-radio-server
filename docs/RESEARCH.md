@@ -374,3 +374,9 @@ Bestätigt · Browser-API und Freigabe über Geräteauswahl nach
 zur Verfügbarkeit und [GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 zur Veröffentlichung aus einem Branch. Abruf am 30.12.2026.
 Eigene Implementierung, keine Übernahme von Code oder Assets.
+
+## 30.12.2026 · 4w
+Offizielle [Pages-Workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+und [ESPLoader](https://espressif.github.io/esptool-js/docs/classes/ESPLoader.html)
+am 30.12.2026 geprüft. [Espressif Arduino-Index](https://espressif.github.io/arduino-esp32/package_esp32_index.json)
+enthält Core 4.0.0. Lizenzen siehe THIRD_PARTY_LICENSES.

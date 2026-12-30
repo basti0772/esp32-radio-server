@@ -18,3 +18,12 @@ eigenständig (s. `docs/SCPI_COMMANDS.md`, D-029).
 Die Lizenz des **eigenen Projekts** ist noch nicht festgelegt
 (offene Entscheidung lt. `README.md`); bis dahin wird nichts
 (fremd) veröffentlicht. Quellen und Abrufdatum: `docs/RESEARCH.md`.
+
+## 4w · 30.12.2026
+[esptool-js 0.8.3](https://github.com/espressif/esptool-js) Apache-2.0,
+[esp-flasher-stub](https://www.npmjs.com/package/esp-flasher-stub)
+Apache-2.0 oder MIT, [pako](https://www.npmjs.com/package/pako)
+MIT und zlib, [atob-lite](https://www.npmjs.com/package/atob-lite) MIT.
+Versionsbindung in web/installer/package-lock.json. Die Distribution
+enthält die Paketlizenztexte in firmware/licenses.txt. Build-Werkzeug
+[esbuild](https://github.com/evanw/esbuild) MIT.
