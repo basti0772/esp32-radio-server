@@ -816,3 +816,6 @@ Alle wesentlichen Änderungen dieses Projekts. Format orientiert sich an
   bestätigt.
 - Discovery-TLVs, CometD-Kanäle, Codec-/TLS-Fähigkeiten und Versionsfeld
   sind in Etappe 2 zu messen.
+
+### 30.12.2026 · Teilauftrag 4v · Veröffentlichung
+- Geändert · PROJECT_STATE.md um bestätigten Pages-Abruf und Layouttest ergänzt.

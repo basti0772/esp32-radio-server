@@ -43,3 +43,10 @@ Offen · Vollständiger Browser-Gerätelauf, automatischer Rückfall ohne
 manuellen Neustart, physisches Abziehen, Reset der Profile, Edge,
 WROVER und klassischer ESP32 am Gerät. 4t, 4u, übrige 4v-Ziele offen.
 Nächster Schritt ist der Browser-Gerätetest bei besserem Empfang.
+
+## Veröffentlichung · 30.12.2026
+Bestätigt · GitHub-Commit ccda320, Pages aus main und /docs aktiviert.
+https://basti0772.github.io/esp32-radio-server/ lieferte HTTP 200.
+HTML, CSS und fünf JS-Module bytegleich zum lokalen Commit d57e1ef.
+Chrome live mit aktivem USB-Auswahlknopf, bei 360 und 1280 Pixeln
+ohne horizontales Überlaufen. Offene Hardwaretests siehe oben.
