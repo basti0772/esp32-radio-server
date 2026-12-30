@@ -23,7 +23,7 @@ constexpr const char* kHostname = "esp-radio-server";
 constexpr const char* kRadioCompatibleVersion = "7.999.999";
 
 // Eigene Firmwareversion des ESP32-Servers (nur fuer Log/HTTP-Info).
-constexpr const char* kFirmwareVersion = "0.15.1-stage04s";
+constexpr const char* kFirmwareVersion = "0.16.0-usb";
 // Treffer je Seite, Startoffset, Verbindungs- und Lesezeit in ms.
 constexpr rb::Options kRadioBrowser{10, 0, 4500, 6000};
 

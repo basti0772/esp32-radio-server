@@ -46,6 +46,7 @@ WifiManager wifi;
 wificonfig::Profile wifiData{};
 const char* wifiState="DEFAULT";
 bool wifiTrial=false;
+const char* trialResult="NONE";
 uint32_t trialStart=0;
 
 bool stageWifi(const wificonfig::Profile* value) {
@@ -70,6 +71,10 @@ void beginWifi() {
                 wificonfig::valid(wifiData);
         };
         wifiTrial=load("trial1") && prefs.remove("trial1");
+        if (wifiTrial) {
+            trialResult="TESTING";
+            prefs.putBool("failed",true);
+        } else if (prefs.getBool("failed",false)) trialResult="FAILED";
         saved=wifiTrial || load("active1");
         prefs.end();
     }
@@ -90,6 +95,8 @@ void pollWifiTrial() {
         Preferences prefs;
         const bool ok=prefs.begin("radio-wifi",false) &&
             prefs.putBytes("active1",&wifiData,sizeof(wifiData))==sizeof(wifiData);
+        if (ok) prefs.remove("failed");
+        trialResult=ok ? "PASSED" : "SAVE_FAILED";
         prefs.end();
         wifiTrial=false;
         wifiState=ok ? "SAVED" : "SAVE_FAILED";
@@ -284,6 +291,50 @@ void runPendingWeb() {
     executeScpiAction(result);
 }
 
+// USB only. Encode arbitrary names so they cannot inject protocol lines.
+void printName(const char* name) {
+    char hex[65]{};
+    for (size_t i=0; i<32 && name[i]; ++i)
+        snprintf(hex+2*i,3,"%02X",unsigned(static_cast<uint8_t>(name[i])));
+    Serial.println(hex);
+}
+bool usbWifi(const char* cmd) {
+    static bool scanning=false;
+    if (!strcasecmp(cmd,"NET:SSID?")) {
+        Serial.print("SSID,");
+        printName(wifi.configured());
+    } else if (!strcasecmp(cmd,"NET:MAC?")) {
+        Serial.println(WiFi.macAddress());
+    } else if (!strcasecmp(cmd,"NET:RESULT?")) {
+        Serial.println(trialResult);
+    } else if (!strcasecmp(cmd,"NET:SCAN?")) {
+        if (!scanning) {
+            if (wifiTrial || WiFi.scanNetworks(true)!=WIFI_SCAN_RUNNING) {
+                Serial.println("-1201,\"Scan unavailable\"");
+                return true;
+            }
+            scanning=true;
+        }
+        Serial.println("SCANNING");
+    } else if (!strcasecmp(cmd,"NET:SCAN:READ?")) {
+        const int n=WiFi.scanComplete();
+        if (!scanning || n==WIFI_SCAN_FAILED) {
+            scanning=false;
+            Serial.println("-1201,\"Scan unavailable\"");
+        } else if (n==WIFI_SCAN_RUNNING) Serial.println("SCANNING");
+        else {
+            for (int i=0;i<n && i<32;++i) {
+                Serial.printf("AP,%d,",int(WiFi.RSSI(i)));
+                printName(WiFi.SSID(i).c_str());
+            }
+            WiFi.scanDelete();
+            scanning=false;
+            Serial.println("END");
+        }
+    } else return false;
+    return true;
+}
+
 void pollScpi() {
     while (Serial.available() > 0) {
         const char c = static_cast<char>(Serial.read());
@@ -297,7 +348,7 @@ void pollScpi() {
             }
             if (scpiLen_ == 0) continue;  // Leerzeile / CRLF-Rest
             scpiLine_[scpiLen_] = '\0';
-            if(api::access.usb(scpiLine_)) {
+            if(usbWifi(scpiLine_) || api::access.usb(scpiLine_)) {
                 wificonfig::wipe(scpiLine_,sizeof(scpiLine_));
                 scpiLen_=0;
                 continue;

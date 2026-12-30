@@ -44,6 +44,7 @@ void logScanTarget(const char* targetSsid) {
                  static_cast<int>(WiFi.encryptionType(i)));
         }
     }
+    WiFi.scanDelete();
     if (!targetSeen) {
         LOGW("WIFI", "Target SSID NOT visible in scan");
     }

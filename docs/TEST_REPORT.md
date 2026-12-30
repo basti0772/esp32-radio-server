@@ -1749,3 +1749,27 @@ USB-Ports teils keine Antwort, nach USB-Neustart wieder erreichbar.
 **Getrennte Beobachtung** · COM5 meldete um 09:51:29 MEZ nach
 30.004 ms Empfangsstille rx_timeout, also vor dem S2-Schreibvorgang.
 Die Ursache der Empfangsstille ist offen.
+
+## 31 · 30.12.2026 · Teilauftrag 4v
+
+Bestätigt · Arduino-ESP32 4.0.0, NodeMCU-32S 1.332.651 Byte,
+S2 1.310.644 Byte, min_spiffs. 35 Python-Tests und pro Boardprofil
+2.553 C++-Hostprüfungen erfolgreich. Fünf Node-Tests mit simulierten
+Daten inklusive USB-Abbruch, Wiederöffnung, Framing, Scan, Rückfall,
+Eingabegrenzen und fehlender Browserunterstützung bestanden.
+Chrome über localhost, Startansicht mit deaktivierten Gerätefeldern,
+Sprach- und Designwechsel geprüft.
+
+Hardware · Nur S2-App geschrieben, Hash bestätigt. SCPI direkt über USB.
+SSID- und MAC-Format korrekt, Scan während Anmeldung −1201, nach
+Verbindung ein Netz und END. Falsches Passwort führte zu TESTING,
+nach zusätzlichem Neustart DEFAULT und FAILED. Richtige lokale Vorgabe
+über USB als Profil gesetzt, TESTING, SAVED, PASSED und IP bestätigt.
+Nach weiterem Neustart SAVED und NONE, dabei nach 32 s noch keine IP.
+Empfang zeitweise −91 dBm. Nach Wiederöffnung teils keine USB-Antwort,
+erneute Bootloader-Initialisierung nötig.
+
+Offen · Vollständiger Browser-Gerätelauf, automatischer Rückfall ohne
+manuellen Neustart, physisches Abziehen, Reset der Profile, Edge,
+WROVER und klassischer ESP32 am Gerät. 4t, 4u, übrige 4v-Ziele offen.
+Nächster Schritt ist der Browser-Gerätetest bei besserem Empfang.

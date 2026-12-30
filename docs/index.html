@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>ESP32 Radio Server · WiFi</title>
+<link rel="stylesheet" href="css/style.css"><script type="module" src="js/app.js"></script>
+</head><body>
+<header><nav><strong><span class="logo">▂▅▇▃</span> ESP32 Radio Server</strong>
+<a href="https://github.com/basti0772/esp32-radio-server/blob/main/docs/USB_WIFI.md" data-t="guide"></a>
+<a href="https://github.com/basti0772/esp32-radio-server">GitHub ↗</a>
+<button id="lang">EN</button><button id="theme" aria-label="Theme">◐</button></nav></header>
+<main><div class="intro"><small>USB / WEB SERIAL</small><h1 data-t="title"></h1><p data-t="intro"></p></div>
+<section class="hero">
+<svg viewBox="0 0 210 130" aria-hidden="true">
+<defs><pattern id="pins" width="12" height="10" patternUnits="userSpaceOnUse"><circle cx="6" cy="5" r="3" fill="#efcb86"/><circle cx="6" cy="5" r="1.5" fill="#173035"/></pattern></defs>
+<g transform="rotate(-10 105 65)">
+<path d="M0 65H62" stroke="#91bfc4" stroke-width="10"/>
+<rect x="34" y="24" width="156" height="82" rx="8" fill="#08242b" stroke="#58b8a6"/>
+<path fill="url(#pins)" d="M40 30h144v10H40zM40 90h144v10H40z"/>
+<rect x="26" y="52" width="30" height="26" rx="4" fill="#c6d6d5"/>
+<path stroke="#eac586" stroke-width="3" fill="none" d="M149 46h29v9h-22v9h22v9h-22v9h24"/>
+<rect x="84" y="42" width="66" height="46" rx="3" fill="#afc7c9"/>
+<text x="96" y="70" font-family="monospace" font-size="14" fill="#254047">ESP32</text>
+<rect x="61" y="56" width="14" height="18" fill="#334e56"/><circle cx="68" cy="46" r="3" fill="#55ffce"/></g></svg>
+<div><small id="status"></small><h2 id="board">ESP32</h2><span id="version">115200 baud · USB</span></div>
+<button id="connect" disabled></button></section>
+<div id="msg" role="status"></div><progress hidden></progress>
+<div class="grid"><section><h2 data-t="network"></h2>
+<fieldset disabled id="config">
+<label for="ssid" data-t="name"></label>
+<div class="row"><input id="ssid" autocomplete="off" spellcheck="false" maxlength="32" placeholder="SSID"><button id="scan" data-t="scan"></button></div>
+<select hidden id="list" aria-label="SSID"></select>
+<label for="key" data-t="pass"></label>
+<div class="row"><input type="password" id="key" maxlength="63" autocomplete="off" spellcheck="false"><button id="show" data-t="show"></button></div>
+<p data-t="hint"></p><button id="save" class="primary" data-t="save"></button>
+</fieldset><p class="privacy" data-t="privacy"></p></section>
+<section><h2 data-t="info"></h2>
+<dl><dt data-t="wifi"></dt><dd id="wifi">—</dd><dt data-t="current"></dt><dd id="current">—</dd><dt data-t="profile"></dt><dd id="profile">—</dd><dt data-t="ip"></dt><dd id="ip">—</dd><dt data-t="mac"></dt><dd id="mac">—</dd><dt data-t="signal"></dt><dd id="signal">—</dd></dl>
+<fieldset disabled id="actions"><button id="refresh" data-t="refresh"></button> <button id="restart" data-t="restart"></button>
+<button id="reset" data-t="reset"></button></fieldset></section></div>
+<details><summary data-t="expert"></summary><pre id="log"></pre>
+<fieldset id="terminal" disabled><div class="row"><input aria-label="SCPI" id="cmd" spellcheck="false" autocomplete="off" maxlength="255" placeholder="SYST:HEAP?"><button id="send" data-t="send"></button></div></fieldset>
+<p data-t="safe"></p><button id="clear" data-t="clear"></button> <button id="copy" data-t="copy"></button></details>
+<footer>ESP32 Radio Server &nbsp; / &nbsp; NodeMCU · WROVER · S2</footer></main></body></html>

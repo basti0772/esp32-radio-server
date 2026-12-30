@@ -10,6 +10,7 @@ class WifiManager {
     void begin(const char* ssid, const char* password);
     void poll();  // in loop() aufrufen; blockiert nie laenger als WiFi-Annahme
     bool connected() const { return WiFi.status() == WL_CONNECTED; }
+    const char* configured() const { return ssid_ ? ssid_ : ""; }
     IPAddress ip() const { return WiFi.localIP(); }
     int32_t rssi() const {
         return connected() ? WiFi.RSSI() : 0;

@@ -1581,3 +1581,12 @@ höchstens 1.024 Byte beim Nachsenden. TX zählt angenommene Frames,
 keine Bestätigung des Empfängers. Zeitgrenzen sind Projektentscheidungen.
 Einmalige Wiederaufnahme für denselben Player gemäß RECONNECTION §6.
 Kein Eingriff am Logitech-Gerät. Größen und Tests siehe TEST_REPORT §29.
+## D-075 · USB-WLAN als Teilauftrag 4v
+
+Der Nutzer priorisiert die WLAN-Einrichtung vor 4t und 4u. Diese bleiben
+offen. Statt LAN-Zugriff nutzt die statische Seite in docs/ ausschließlich
+USB und das vorhandene NVS-Testprofil. Der asynchrone Scan liefert Namen
+hexadezimal, um Zeilengrenzen zu schützen. Ein NVS-Marker unterscheidet
+Fehlversuche auch bei identischer SSID. Pro Test entstehen zusätzliche
+NVS-Schreibzugriffe. Das Terminal erlaubt nur Diagnoseabfragen.
+Der Installer und die Radioansicht bleiben separate Aufgaben.

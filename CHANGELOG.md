@@ -1,4 +1,11 @@
 # CHANGELOG
+## 2026-12-30 · Teilauftrag 4v · 0.16.0-usb
+
+- Hinzugefügt · GitHub Pages in docs/, USB-WLAN-Dialog, Diagnose,
+  Mock-Port, Anleitung und PROJECT_STATE.md.
+- Geändert · SSID, MAC, Scan und Profiltestergebnis am ESP32 abfragbar.
+  Scan-Speicher nach der Startdiagnose freigegeben.
+
 
 ## 2026-12-30 · GitHub-Ausgabe 4s
 

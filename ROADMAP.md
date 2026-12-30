@@ -471,6 +471,9 @@ Commit-Titel `Stage 04u - Add paged stations favorites search and history`
 
 ### 4v – GitHub-Pages-Webseite
 
+Teilauftrag vom 30.12.2026 · Auf Nutzerwunsch WLAN über USB, Terminal
+und Veröffentlichung vorgezogen. 4t, 4u und übrige 4v-Ziele bleiben offen.
+
 Projektübersicht, Hardware, Installation, WLAN, gemeinsame Radioansicht,
 Terminal und Dokumentationslinks in einer lokal getesteten Pages-Ausgabe.
 Nur eingegebene Ziele, Verbindungsprobe, HTTPS-/LAN-Grenzen, Direktlink.

@@ -366,3 +366,11 @@ dessen konkrete Version und Lizenz prüfen. Keine Abhängigkeit in 4q.
   benötigt unterstützende Browser und sicheren Kontext.
 - [ESP Web Tools](https://esphome.github.io/esp-web-tools/) beschreibt
   manifestbasierte USB-Installation. Gerätekompatibilität hier ungeprüft.
+## 30.12.2026 · USB-WLAN
+
+Bestätigt · Browser-API und Freigabe über Geräteauswahl nach
+[Chrome Developers](https://developer.chrome.com/docs/capabilities/serial).
+[MDN](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API)
+zur Verfügbarkeit und [GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+zur Veröffentlichung aus einem Branch. Abruf am 30.12.2026.
+Eigene Implementierung, keine Übernahme von Code oder Assets.

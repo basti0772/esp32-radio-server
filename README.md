@@ -1,5 +1,11 @@
 # Logitech Radio MiniServer
-> GitHub-Ausgabe des lokalen Stands 41fee2c (4s, Firmware 0.15.1). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
+## [WLAN über USB einrichten](https://basti0772.github.io/esp32-radio-server/)
+
+Mit Chrome oder Edge am Desktop den ESP32 wählen und das 2,4-GHz-WLAN
+einrichten. Ab Firmware 0.16.0-usb mit Netzsuche und Profiltest.
+[Kurzanleitung und Grenzen](docs/USB_WIFI.md) · [Entwicklungsstand](PROJECT_STATE.md)
+
+> GitHub-Ausgabe des lokalen Stands d57e1ef (USB-WLAN, Firmware 0.16.0). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
 
 Ein eigenes, minimales Server-Projekt für das **Logitech Squeezebox Radio**
 und dessen baugleiches Schwestermodell **UE Smart Radio**.

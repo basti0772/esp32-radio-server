@@ -1,6 +1,11 @@
 # Projektstatus – ESP32 Radio Server
+30.12.2026 · Teilauftrag 4v · 0.16.0-usb. Bestätigt · WLAN-Dialog
+in docs/, beide Builds und S2-Profiltest erfolgreich. S2-Wiederöffnung
+über USB und WLAN-Wiederverbindung bleiben unsicher. Siehe
+[PROJECT_STATE.md](PROJECT_STATE.md) und TEST_REPORT §31.
 
-GitHub-Ausgabe 4s · Firmware 0.15.1 · Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
+
+GitHub-Ausgabe USB-WLAN · Firmware 0.16.0 · Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
 
 30.12.2026 · **Bestätigt** · S2 nach vollständiger Sicherung geflasht,
 Hash, Boot, USB und WLAN-Anmeldung geprüft. Webtest mit TCP-Timeout,

@@ -3,8 +3,8 @@
 Stand: 2026-12-19. Umsetzung: `firmware/src/ScpiCommands.{h,cpp}`
 (reiner Parser), Zeilenpump in `firmware/src/main.cpp` (`pollScpi()`).
 Die Schnittstelle läuft auf derselben seriellen Schnittstelle wie die
-System-Logs (115200 Baud). Antworten sind Klartextzeilen (LF); **keine**
-WLAN-Zugangsdaten werden als Befehlsantwort ausgegeben.
+System-Logs (115200 Baud). Antworten sind Klartextzeilen (LF).
+Ab 0.16.0-usb ist die SSID lokal abfragbar. Passwörter werden nie ausgegeben.
 
 ## Webzugriff ab 4s
 
@@ -244,3 +244,24 @@ bleibt INFO verfügbar, neue Suchen sind gesperrt. Suchanfragen laufen synchron 
 4. Nach wiederholten Abfragen Heap, Playerverbindung und Senderwahl
    vergleichen. Auf Reboots, HELO-Neuanmeldungen und Zeitüberschreitungen
    achten. Vorhandene Direkt- und Proxy-Wiedergabe getrennt nachtesten.
+## USB-WLAN ab 0.16.0-usb
+
+Bestätigt im Code · Zusätzliche Abfragen ohne Parameter, nur USB.
+UTF-8, 115200 Baud, LF oder CRLF. Unveränderte Profilbefehle siehe WLAN.
+Die SSID ist über diese lokale Schnittstelle lesbar, Passwörter nie.
+
+| Befehl | Antwort |
+|---|---|
+| NET:SSID? | SSID, gefolgt von 0 bis 32 Bytes als Hexpaare. Profil dieses Starts, leer ohne Vorgabe. |
+| NET:MAC? | Stations-MAC in sechs durch Doppelpunkt getrennten Hex-Paaren |
+| NET:RESULT? | NONE, TESTING, PASSED, FAILED oder SAVE_FAILED |
+| NET:SCAN? | Startet asynchron, SCANNING auch bei schon angefordertem Scan |
+| NET:SCAN:READ? | SCANNING oder bis zu 32 Zeilen AP,RSSI,SSIDHEX und END. Ergebnisse werden freigegeben. |
+
+Alle 500 ms bis END abfragen. Fehler −1201 bei gesperrtem oder fehlendem
+Scan, etwa während eines Profiltests oder einer laufenden Anmeldung.
+Unbekannte Befehle folgen der bisherigen SCPI-Fehlerbehandlung.
+PASSED gilt im erfolgreichen Testlauf. Bei einem späteren Start gilt
+SAVED mit NONE. FAILED kann auch durch unterbrochenen Test entstehen.
+Der Marker im NVS enthält kein Passwort. Antworten mit Netzwerkdaten
+nicht mitschneiden. Die Webseite unterdrückt sie im Diagnoseprotokoll.
