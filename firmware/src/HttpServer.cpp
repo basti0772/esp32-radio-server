@@ -1,4 +1,7 @@
 #include "HttpServer.h"
+#include "RadioSocket.h"
+#include "WebPolicy.h"
+#include "WebAccess.h"
 #include "RadioPresets.h"
 #include "FavoriteMenu.h"
 #include <Preferences.h>
@@ -13,7 +16,7 @@
 #include "Config.h"
 #include "Logger.h"
 #include "StreamUrl.h"
-#include "WebPage.h"
+#include <lwip/sockets.h>
 
 namespace {
 
@@ -59,7 +62,7 @@ long findContentLength(const char* buf, size_t headerEnd) {
                 break;
             }
         }
-        if (!match) continue;
+        if (!match || !i || buf[i-1]!='\n') continue;
         size_t pos = i + nameLen;
         while (pos < headerEnd && (buf[pos] == ' ' || buf[pos] == '\t')) ++pos;
         long value = 0;
@@ -258,15 +261,19 @@ void HttpServer::begin(uint16_t port) {
 }
 
 void HttpServer::closeClient(const char* reason) {
+    requestOut_.reset();
+    closeAfterDrain_=false;
     if (hasClient_) {
         LOGD("HTTP", "client closed (%s)", reason != nullptr ? reason : "?");
         client_.stop();
         hasClient_ = false;
     }
+    asset_={};
     reqLen_ = 0;
 }
 
 void HttpServer::closeStreamClient(const char* reason, bool discardPending) {
+    streamOut_.reset();
     if (hasStream_) {
         LOGI("HTTP", "CometD streaming-Verbindung geschlossen (%s)",
              reason != nullptr ? reason : "?");
@@ -303,7 +310,7 @@ bool HttpServer::requestComplete(size_t& headerEndOut,
     if (he == std::string::npos) return false;
     headerEndOut = he;
     const long cl = findContentLength(reqBuf_, he);
-    if (cl < 0) {
+    if (cl < 0 || size_t(cl)>kRequestCap-he) {
         // Ohne/abwegige Laengenangabe: Kopf als fertig ansehen (GET-Fall).
         contentLengthOut = 0;
         return true;
@@ -312,65 +319,11 @@ bool HttpServer::requestComplete(size_t& headerEndOut,
     return reqLen_ >= he + contentLengthOut;
 }
 
-// Komplett schreiben: WiFiClient::write darf bei groesseren Bloecken
-// (Menue-Antworten mit mehreren Sendern) nur einen Teil schreiben.
-// Rueckgabe false, wenn die Verbindung nicht mehr schreibt.
-static bool writeAllTo(WiFiClient& client, const uint8_t* data, size_t len) {
-    size_t sent = 0;
-    int guard = 0;
-    while (sent < len && guard++ < 200) {
-        const size_t n = client.write(data + sent, len - sent);
-        if (n == 0) return false;
-        sent += n;
-    }
-    return sent == len;
+// Preserve chunk boundaries and byte order even across partial sends.
+void HttpServer::writeAllTo(WiFiClient& client, const uint8_t* data, size_t len) {
+    auto& out=(&client==&streamClient_)?streamOut_:requestOut_;
+    out.write(data,len,millis(),radioio::Send{client.fd()});
 }
-
-namespace {
-
-// Chunked-Senke fuer die Statusseite: sammelt die Fragmente des
-// WebPage-Builders in einem kleinen Stapelpuffer (512 Byte) und
-// schreibt sie als HTTP-Chunks ins Socket. So braucht die Seite
-// weder einen 16-KB-String im Heap (abort() bei fragmentiertem
-// Heap, D-049) noch einen dauerhaft behaltenen Puffer (der den
-// zusammenhaengenden DEFAULT-Block des TLS-Handshakes
-// zerschneidet -> PSA -141, D-050).
-class ChunkedPageSink final : public PageSink {
-   public:
-    explicit ChunkedPageSink(WiFiClient& client) : client_(client) {}
-    void write(const char* data, size_t len) override {
-        while (len > 0) {
-            const size_t room = sizeof(buf_) - used_;
-            const size_t n = len < room ? len : room;
-            std::memcpy(buf_ + used_, data, n);
-            used_ += n;
-            data += n;
-            len -= n;
-            if (used_ == sizeof(buf_)) flush();
-        }
-    }
-    void finish() { flush(); }
-
-   private:
-    void flush() {
-        if (used_ == 0) return;
-        char sizeLine[16];
-        const int n = std::snprintf(sizeLine, sizeof(sizeLine), "%x\r\n",
-                                    static_cast<unsigned>(used_));
-        if (n > 0) {
-            writeAllTo(client_, reinterpret_cast<const uint8_t*>(sizeLine),
-                       static_cast<size_t>(n));
-        }
-        writeAllTo(client_, reinterpret_cast<const uint8_t*>(buf_), used_);
-        writeAllTo(client_, reinterpret_cast<const uint8_t*>("\r\n"), 2);
-        used_ = 0;
-    }
-    WiFiClient& client_;
-    char buf_[512];
-    size_t used_ = 0;
-};
-
-}  // namespace
 
 void HttpServer::respond(int code, const char* contentType,
                          const std::string& body) {
@@ -410,27 +363,6 @@ void HttpServer::writeChunkData(WiFiClient& client, const char* data,
     }
     writeAllTo(client, reinterpret_cast<const uint8_t*>(data), len);
     writeAllTo(client, reinterpret_cast<const uint8_t*>("\r\n"), 2);
-}
-
-void HttpServer::respondWebPage(const WebStatus& status) {
-    // Chunked-Antwort: Die Seite wird fragmentweise erzeugt und
-    // sofort geschrieben (s. ChunkedPageSink oben); Laenge vorher
-    // unbekannt, Verbindung bleibt fuer Keep-Alive offen.
-    static const char kHeader[] =
-        "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n"
-        "Transfer-Encoding: chunked\r\nCache-Control: no-cache\r\n"
-        "Pragma: no-cache\r\nExpires: -1\r\n\r\n";
-    writeAllTo(client_, reinterpret_cast<const uint8_t*>(kHeader),
-               sizeof(kHeader) - 1);
-    {
-        ChunkedPageSink sink(client_);
-        buildWebPageTo(status, sink);
-        sink.finish();
-    }
-    // Nach den Daten-Chunks (je mit abschliessendem CRLF) folgt der
-    // finale 0-Chunk.
-    writeAllTo(client_, reinterpret_cast<const uint8_t*>("0\r\n\r\n"), 5);
-    ++requestCount_;
 }
 
 std::string HttpServer::generateClientId() {
@@ -484,6 +416,41 @@ std::string HttpServer::currentPlayerTitle() {
     return pb.displayTitle();
 }
 
+// Match by stream address, including directory results and online presets.
+static const stationstore::StationEntry* displayEntry(SlimProtoServer* slim) {
+    auto* store=slim->stationStore();
+    if (!store) return nullptr;
+    const auto& station=slim->playback().station();
+    if (!slim->browserStation() && store->current() && store->current()->url==station.url)
+        return store->current();
+    for (size_t i=0;i<store->count();++i)
+        if (store->at(i)->url==station.url) return store->at(i);
+    return nullptr;
+}
+
+// No temporary strings on each iteration of the audio loop.
+uint32_t HttpServer::displayRevision() const {
+    if (!slim_) return 0;
+    const auto& pb=slim_->playback();
+    const auto* entry=displayEntry(slim_);
+    uint32_t value=pb.resolvedBitrateKbps();
+    auto mix=[&](const char* s) {
+        do { value=value*33u+static_cast<unsigned char>(*s); } while (*s++);
+    };
+    mix(pb.metaArtist());
+    mix(pb.station().logoUrl);
+    if (slim_->browserStation()) {
+        mix(slim_->directoryInfo().c_str());
+        value=value*33u+slim_->directoryRate();
+    }
+    if (entry) {
+        mix(entry->directoryInfo.c_str());
+        mix(entry->logoUrl.c_str());
+        value=value*33u+entry->directoryRate;
+    }
+    return (value*33u+pb.currentFormat())*2u+(entry && entry->favorite);
+}
+
 double HttpServer::nextPlaylistTimestamp() {
     double now = static_cast<double>(millis()) / 1000.0;
     if (now <= playlistTs_) now = playlistTs_ + 0.001;
@@ -513,7 +480,9 @@ std::string HttpServer::currentPlayerStatusData(bool forcePlaying) {
     const char* stationName =
         slim_ != nullptr ? slim_->playback().station().name : "";
     const std::string title = currentPlayerTitle();
-    if (stationName != tsStationName_ || playing != tsPlaying_ || title != tsTitle_) {
+    const auto revision=displayRevision();
+    if (revision!=tsDisplay_ || stationName != tsStationName_ || playing != tsPlaying_ || title != tsTitle_) {
+        tsDisplay_=revision;
         tsTitle_ = title;
         tsStationName_ = stationName;
         tsPlaying_ = playing;
@@ -523,11 +492,32 @@ std::string HttpServer::currentPlayerStatusData(bool forcePlaying) {
     std::snprintf(tsBuf, sizeof(tsBuf), "%.5f", playlistTs_);
     const std::string playerName =
         session_ != nullptr ? session_->effectiveName() : "";
+    std::string details, artist, icon;
+    if (slim_ && (playing || playerPaused_)) {
+        const auto& pb=slim_->playback();
+        const auto* entry=displayEntry(slim_);
+        std::string info;
+        unsigned rate=pb.resolvedBitrateKbps();
+        if (slim_->browserStation()) {
+            info=slim_->directoryInfo();
+            if (!rate) rate=slim_->directoryRate();
+        }
+        const char* logo=pb.station().logoUrl;
+        if (entry) {
+            if (info.empty()) info=entry->directoryInfo;
+            if (!rate) rate=entry->directoryRate;
+            if (!*logo) logo=entry->logoUrl.c_str();
+        }
+        if (display::usableIcon(logo)) icon=logo;
+        artist=pb.metaArtist();
+        details=display::details(title,stationName,info,entry && entry->favorite,
+                                 pb.currentFormat(),rate);
+    }
     auto data = cometd::buildPlayerStatusData(conn, vol, playing,
                                          title, playing,
                                          playerName, playerPower_, tsBuf,
-                                         waiting || forcePlaying, stationName,
-                                         playerPaused_ && playerPower_);
+                                         waiting || forcePlaying, details,
+                                         playerPaused_ && playerPower_,artist,icon);
     presets::appendStatus(data,presetMask_);
     return data;
 }
@@ -843,7 +833,16 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
     for (const std::string& el : elements) {
         const std::string channel = cometd::extractChannel(el);
         std::string clientId = cometd::extractClientId(el);
-        if (clientId.empty()) clientId = clientId_;
+        const bool peer=slim_ && slim_->radioPeer(remoteIp_);
+        const bool matching=!clientId_.empty() && clientId==clientId_ && cometPeer_==remoteIp_;
+        if(channel=="/meta/handshake") {
+            if((session_ && session_->initialized() && !peer) || (!peer && hasStream_)) continue;
+            cometPeer_=remoteIp_;
+            clientId.clear();
+        } else if(channel=="/meta/reconnect" && clientId_.empty() &&
+                  api::asciiId(clientId) && (!session_ || !session_->initialized() || peer)) {
+            cometPeer_=remoteIp_;
+        } else if(!matching) continue;
         const std::string idRaw = cometd::extractJsonIdRaw(el);
 
         std::string event;
@@ -906,6 +905,7 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
                    channel == "/slim/request") {
             const std::string response = cometd::extractResponseChannel(el);
             const std::string command = cometd::extractSlimCommand(el);
+            if(!api::allowSlim(command,peer,matching)) continue;
             LOGI("HTTP", "CometD %s command='%s'", channel.c_str(),
                  command.c_str());
             const bool defer=hasStream_ && !response.empty();
@@ -948,6 +948,7 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
                     lastPushedPaused_ = playerPaused_ && playerPower_;
                     lastPushedTitle_ = currentPlayerTitle();
                     lastPushedStation_ = slim_ ? slim_->playback().station().name : "";
+                    lastDisplay_=tsDisplay_;
                     lastPushedWaiting_ = lastPlaying_ && !slim_->playback().playing();
                     playerPushKnown_ = true;
                 }
@@ -1020,9 +1021,7 @@ HttpServer::CometdOutcome HttpServer::handleCometd(const std::string& body) {
 }
 
 std::string HttpServer::handleJsonRpc(const std::string& body) {
-    // Diagnose (nur lokales Serien-Log): zeigt, welchen JSON-RPC-Befehl das
-    // Radio beim Server-Kontakt sendet. Inhalte werden in Doku redigiert.
-    LOGI("HTTP", "JSON-RPC body: %.256s", body.c_str());
+    // Read-only. Never log the body.
     const std::string idRaw = cometd::extractJsonIdRaw(body);
     const std::string idPart = idRaw.empty() ? "1" : idRaw;
     std::string result;
@@ -1050,6 +1049,58 @@ void HttpServer::processRequest() {
     }
 }
 
+std::string HttpServer::webStatus() {
+    const bool connected=session_ && session_->initialized();
+    const auto& pb=slim_->playback();
+    const auto* entry=displayEntry(slim_);
+    const char* logo=pb.station().logoUrl;
+    if(!*logo && entry) logo=entry->logoUrl.c_str();
+    unsigned rate=pb.resolvedBitrateKbps();
+    if(!rate && slim_->browserStation()) rate=slim_->directoryRate();
+    if(!rate && entry) rate=entry->directoryRate;
+    if(!rate) rate=pb.station().bitrateKbps;
+    auto field=[](const char* s)->std::string {
+        return s && *s ? cometd::quoted(s) : "null";
+    };
+    std::string out="{\"connected\":";
+    out+=connected?"true":"false";
+    out+=",\"state\":"+field(pb.extendedStateName());
+    out+=",\"station\":"+field(pb.station().name);
+    out+=",\"artist\":"+field(pb.metaArtist());
+    out+=",\"title\":"+field(pb.metaTitle());
+    out+=",\"album\":null,\"logo\":"+field(display::usableIcon(logo)?logo:nullptr);
+    out+=",\"volume\":"+(connected?std::to_string(session_->volume()):"null");
+    out+=",\"codec\":"+field(pb.currentFormat()=='m'?"MP3":pb.currentFormat()=='a'?"AAC":nullptr);
+    out+=",\"bitrate\":"+(rate?std::to_string(rate):"null");
+    out+=",\"rssi\":"+std::to_string(WiFi.RSSI());
+    out+=",\"freeHeap\":"+std::to_string(ESP.getFreeHeap());
+    out+=",\"uptime\":"+std::to_string(millis()/1000);
+    out+=",\"favorite\":";
+    out+=entry && entry->favorite?"true}":"false}";
+    return out;
+}
+
+void HttpServer::webReply(int code,const std::string& data,bool cors,bool json) {
+    // The existing nonblocking writer sends the whole buffer in slices.
+    const char* body=data.empty() && code>=400?"Rejected":data.c_str();
+    const int n=snprintf(reqBuf_,sizeof reqBuf_,
+        "HTTP/1.1 %d %s\r\nConnection: close\r\nCache-Control: no-store\r\n"
+        "Vary: Origin\r\nX-Content-Type-Options: nosniff\r\n%s%s%s%s%s\r\n%s",
+        code,reasonPhrase(code),
+        cors?"Access-Control-Allow-Origin: https://basti0772.github.io\r\n":"",
+        code==204?"Access-Control-Allow-Methods: GET, POST\r\nAccess-Control-Allow-Headers: Authorization, Content-Type\r\n":"",
+        code==429?"Retry-After: 1\r\n":"",
+        json?"Content-Type: application/json\r\n":"Content-Type: text/plain; charset=utf-8\r\n",
+        code==204?"":("Content-Length: "+std::to_string(strlen(body))+"\r\n").c_str(),body);
+    if(n<=0 || size_t(n)>=sizeof reqBuf_) {
+        closeClient("web reply too large");
+        return;
+    }
+    asset_={};
+    asset_.head=size_t(n);
+    ++requestCount_;
+}
+
 void HttpServer::processRequestImpl() {
     const std::string req(reqBuf_, reqLen_);
     std::string method;
@@ -1059,7 +1110,8 @@ void HttpServer::processRequestImpl() {
         LOGW("HTTP", "Anfrage ohne Request-Line (remote %s)",
              remoteIp_.toString().c_str());
         respondSimple(400, "Bad Request\n");
-        closeClient("bad request");
+        if(requestOut_.pending()) closeAfterDrain_=true;
+        else closeClient("bad request");
         return;
     }
 
@@ -1069,9 +1121,30 @@ void HttpServer::processRequestImpl() {
         body = req.substr(he);
     }
     const std::string pathOnly = path.substr(0, path.find('?'));
-    LOGI("HTTP", "%s %s from %s (body %u bytes)", method.c_str(),
-         pathOnly.c_str(), remoteIp_.toString().c_str(),
-         static_cast<unsigned>(body.size()));
+    api::Headers headers;
+    int code=headers.parse(req,he);
+    if(code!=200) return webReply(code);
+    if(pathOnly.compare(0,5,"/api/")==0) {
+        static api::Limits limits;
+        bool cors=api::access.pages && headers.origin=="https://basti0772.github.io";
+        std::string expected=WiFi.localIP().toString().c_str();
+        std::string reply;
+        bool json=false;
+        if(!limits.take(uint32_t(remoteIp_),millis(),body.compare(0,9,"PLAY:VOL ")==0))
+            return webReply(429,"",cors);
+        code=api::authorize(headers,method,path,expected+":9000",api::access.pages,cors,
+            [](const std::string& value){ return api::access.valid(value); },
+            [&](){
+                if(method=="POST") return api::dispatch(body,reply);
+                if(!slim_) return 503;
+                reply=webStatus();
+                json=true;
+                return 200;
+            });
+        return webReply(code,reply,cors,json);
+    }
+    if((pathOnly=="/cometd" || pathOnly=="/jsonrpc.js") && !headers.origin.empty())
+        return webReply(403);
 
     // Keep-Alive wie LMS: Das Radio sendet Handshake und Connect/Subscribe
     // nacheinander auf derselben TCP-Verbindung (Versuch 3). Schliessen
@@ -1080,179 +1153,11 @@ void HttpServer::processRequestImpl() {
     // Chunked-Streaming-Verbindung (Push-Kanal, LMS-Verhalten).
     bool keepAlive = false;
     bool streamingConverted = false;
-    if (config::kWebUiEnabled && method == "GET" && pathOnly == "/") {
-        // Diagnose-/Steuerungsseite (Etappe 3b). Aktionen ueber
-        // GET-Parameter (Formulare in WebPage): action=play|stop|
-        // restart|set|volume, url=, name=, format=m|a, bitrate=, vol=.
-        const char* query = "";
-        const size_t qpos = path.find('?');
-        if (qpos != std::string::npos) query = path.c_str() + qpos + 1;
-        char actionBuf[16] = {0};
-        char urlBuf[streamurl::kMaxUrl] = {0};
-        char nameBuf[64] = {0};
-        char formatBuf[8] = {0};
-        char bitrateBuf[8] = {0};
-        char volBuf[8] = {0};
-        const bool hasAction =
-            streamurl::extractQueryParam(query, "action", actionBuf,
-                                         sizeof(actionBuf));
-        const bool hasUrl = streamurl::extractQueryParam(
-                                query, "url", urlBuf, sizeof(urlBuf)) &&
-                            urlBuf[0] != '\0';
-        const bool hasName = streamurl::extractQueryParam(
-                                 query, "name", nameBuf, sizeof(nameBuf)) &&
-                             nameBuf[0] != '\0';
-        const bool hasFormat = streamurl::extractQueryParam(
-                                   query, "format", formatBuf,
-                                   sizeof(formatBuf)) &&
-                               formatBuf[0] != '\0';
-        const bool hasBitrate = streamurl::extractQueryParam(
-                                    query, "bitrate", bitrateBuf,
-                                    sizeof(bitrateBuf)) &&
-                                bitrateBuf[0] != '\0';
-        const bool hasVol = streamurl::extractQueryParam(query, "vol", volBuf,
-                                                         sizeof(volBuf)) &&
-                            volBuf[0] != '\0';
-        char stationBuf[stationstore::kMaxId] = {0};
-        const bool hasStation = streamurl::extractQueryParam(
-                                    query, "station", stationBuf,
-                                    sizeof(stationBuf)) &&
-                                stationBuf[0] != '\0';
-        char modeBuf[16] = {0};
-        const bool hasMode = streamurl::extractQueryParam(
-                                 query, "mode", modeBuf, sizeof(modeBuf)) &&
-                             modeBuf[0] != '\0';
-
-        if (slim_ != nullptr) {
-            const bool wantsConfigure =
-                hasAction &&
-                (std::strcmp(actionBuf, "set") == 0 ||
-                 std::strcmp(actionBuf, "play") == 0 ||
-                 std::strcmp(actionBuf, "restart") == 0);
-            if (wantsConfigure && (hasUrl || hasName || hasFormat || hasBitrate)) {
-                char formatChar = 0;
-                if (hasFormat) {
-                    formatChar = (formatBuf[0] == 'a') ? 'a' : 'm';
-                }
-                uint8_t bitrate = slim_->playback().station().bitrateKbps;
-                if (hasBitrate) {
-                    const long v = std::strtol(bitrateBuf, nullptr, 10);
-                    bitrate = static_cast<uint8_t>(v < 0 ? 0 : (v > 1024 ? 1024 : v));
-                }
-                const bool configured =
-                    slim_->configureStation(hasName ? nameBuf : nullptr,
-                                            hasUrl ? urlBuf : nullptr,
-                                            formatChar, bitrate);
-                if (configured && hasUrl &&
-                    slim_->stationStore() != nullptr) {
-                    // URL-Eingabe als benutzerdefinierten Sender merken
-                    // (persistiert, in allen Listen sichtbar – 3c).
-                    char customId[stationstore::kMaxId] = {0};
-                    if (slim_->stationStore()->upsertCustom(
-                            hasName ? nameBuf : nullptr, urlBuf, formatChar,
-                            bitrate, customId, sizeof(customId))) {
-                        slim_->stationStore()->setCurrent(customId);
-                    }
-                }
-            }
-            // Etappe 3d.2: manueller Streamingmodus (Web-Testauswahl).
-            // Wirkt vor Play/Restart unten; wird am Sender persistiert.
-            if (hasMode) {
-                streamresolver::StreamMode parsedMode =
-                    streamresolver::StreamMode::kAuto;
-                if (streamresolver::parseStreamMode(modeBuf, parsedMode)) {
-                    slim_->setStreamMode(parsedMode);
-                } else {
-                    LOGW("HTTP", "Ungueltiger Streamingmodus '%s' ignoriert",
-                         modeBuf);
-                }
-            }
-            // Etappe 3c: Senderliste – Play/Favorit ueber die Datenbank.
-            if (hasStation && hasAction &&
-                slim_->stationStore() != nullptr) {
-                stationstore::StationStore* store = slim_->stationStore();
-                if (std::strcmp(actionBuf, "station") == 0) {
-                    slim_->selectStation(stationBuf);
-                } else if (std::strcmp(actionBuf, "favadd") == 0) {
-                    store->setFavorite(stationBuf, true);
-                } else if (std::strcmp(actionBuf, "favdel") == 0) {
-                    store->setFavorite(stationBuf, false);
-                }
-            }
-            if (hasAction) {
-                if (std::strcmp(actionBuf, "play") == 0) {
-                    slim_->play();
-                } else if (std::strcmp(actionBuf, "restart") == 0) {
-                    slim_->restartPlayback();
-                } else if (std::strcmp(actionBuf, "stop") == 0) {
-                    slim_->stopPlayback();
-                }
-            }
-            if (hasVol) {
-                long v = std::strtol(volBuf, nullptr, 10);
-                if (v < 0) v = 0;
-                if (v > 100) v = 100;
-                slim_->setVolume(static_cast<uint8_t>(v));
-            }
-        } else if (hasAction || hasVol) {
-            LOGW("HTTP", "Steuerungsaktion ohne SlimProtoServer (ignoriert)");
-        }
-
-        WebStatus st;
-        st.playerConnected = session_ != nullptr && session_->initialized();
-        if (session_ != nullptr && st.playerConnected) {
-            std::strncpy(st.playerName, session_->effectiveName(),
-                         sizeof(st.playerName) - 1);
-        }
-        if (slim_ != nullptr) {
-            const PlaybackController& pb = slim_->playback();
-            st.playStateName = pb.extendedStateName();
-            st.playing = pb.playing();
-            std::strncpy(st.stationName, pb.station().name,
-                         sizeof(st.stationName) - 1);
-            std::strncpy(st.stationUrl, pb.station().url,
-                         sizeof(st.stationUrl) - 1);
-            st.stationFormat = pb.station().format;
-            st.stationBitrateKbps = pb.station().bitrateKbps;
-            st.metaTitle = pb.metaTitle();
-            st.lastError = pb.lastError();
-            // Etappe 3d.2/3d.3: Streaming-Diagnose fuer die Web-Seite.
-            st.metaArtist = pb.metaArtist();
-            st.resolvedUrl = pb.resolvedUrl();
-            st.streamMode =
-                streamresolver::streamModeName(pb.station().streamMode);
-            st.effectiveMode =
-                streamresolver::effectiveStreamModeName(pb.effectiveMode());
-            st.resolvedFormat =
-                streamresolver::formatName(pb.resolvedFormat());
-            st.contentType = pb.contentType();
-            st.lastStatus = pb.lastStatus();
-            st.resolvedBitrateKbps = pb.resolvedBitrateKbps();
-            st.bufferUsedBytes = pb.bufferUsedBytes();
-            st.bufferCapacityBytes = pb.bufferCapacityBytes();
-            st.rxBytes = pb.rxBytes();
-            st.txBytes = pb.txBytes();
-            st.reconnects = pb.reconnectAttempts();
-        }
-        st.stations = slim_ != nullptr ? slim_->stationStore() : nullptr;
-        st.volume = session_ != nullptr ? session_->volume() : 0;
-        st.heapFree = ESP.getFreeHeap();
-        st.heapMinFree = ESP.getMinFreeHeap();
-        st.heapMaxBlock = ESP.getMaxAllocHeap();
-        st.rssiDbm = WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0;
-        {
-            const String ipStr = WiFi.localIP().toString();
-            std::strncpy(st.ip, ipStr.c_str(), sizeof(st.ip) - 1);
-        }
-        st.uptimeSeconds = millis() / 1000;
-        st.firmwareVersion = config::kFirmwareVersion;
-        // Seite fragmentweise ins Socket schreiben (chunked): kein
-        // grosser Heap-String und kein behaltener Puffer noetig -
-        // weder abort() bei fragmentiertem Heap (D-049) noch ein
-        // zerschnittener TLS-Handshake-Block (D-050).
-        respondWebPage(st);
-        keepAlive = true;
-    } else if (method == "POST" && pathOnly == "/cometd") {
+    if (method=="GET" && asset_.begin(pathOnly,req,reqBuf_,sizeof(reqBuf_))) {
+        ++requestCount_;
+        return;
+    }
+    if (method == "POST" && pathOnly == "/cometd") {
         const CometdOutcome outcome = handleCometd(body);
         LOGD("HTTP", "CometD response: %.512s", outcome.body.c_str());
         if (outcome.streamingConnect) {
@@ -1267,14 +1172,14 @@ void HttpServer::processRequestImpl() {
                 "Content-Type: application/json\r\n"
                 "Cache-Control: no-cache\r\nPragma: no-cache\r\n"
                 "Expires: -1\r\n\r\n";
-            writeAllTo(client_, reinterpret_cast<const uint8_t*>(kChunkedHeader),
-                       sizeof(kChunkedHeader) - 1);
-            writeChunk(client_, outcome.body);
             ++requestCount_;
             streamClient_ = client_;
             streamClient_.setNoDelay(true);
             hasStream_ = true;
             hasClient_ = false;  // Besitz auf Streaming-Slot uebertragen
+            writeAllTo(streamClient_, reinterpret_cast<const uint8_t*>(kChunkedHeader),
+                       sizeof(kChunkedHeader) - 1);
+            writeChunk(streamClient_, outcome.body);
             reqLen_ = 0;
             streamingConverted = true;
             LOGI("HTTP",
@@ -1298,25 +1203,26 @@ void HttpServer::processRequestImpl() {
         respond(200, "application/json", handleJsonRpc(body));
         keepAlive = true;
     } else {
-        LOGW("HTTP", "Pfad NICHT IMPLEMENTIERT: %s %s", method.c_str(),
-             pathOnly.c_str());
         respondSimple(404, "Not Found (ESP32 Radio Server)\n");
     }
     if (streamingConverted) {
         // Verbindung gehoert jetzt dem Streaming-Slot; nichts schliessen.
     } else if (keepAlive) {
         reqLen_ = 0;
+        clientSinceMs_=millis();
         lastActivityMs_ = millis();
         LOGD("HTTP", "keep-alive (naechste Anfrage auf dieser Verbindung)");
     } else {
-        closeClient("antwort gesendet");
+        if(requestOut_.pending()) closeAfterDrain_=true;
+        else closeClient("antwort gesendet");
     }
 }
 
 void HttpServer::poll() {
     pollStreamClient();
-    pollBrowser();
+    if(!streamOut_.pending() && !streamOut_.failed()) pollBrowser();
     pollRequestClient();
+    if(streamOut_.pending() || streamOut_.failed()) return;
     pollPushes();
 }
 
@@ -1341,6 +1247,14 @@ void HttpServer::pollBrowser() {
 
 void HttpServer::pollStreamClient() {
     if (!hasStream_) return;
+    const auto now=millis();
+    const auto wait=streamOut_.age(now);
+    if(!streamOut_.poll(now,radioio::Send{streamClient_.fd()})){
+        LOGW("TIMING","stream_failed ms=%u",unsigned(wait));
+        closeStreamClient("send failed");
+        return;
+    }
+    if(wait && !streamOut_.pending()) LOGI("TIMING","stream_drain ms=%u",unsigned(wait));
     if (!streamClient_.connected()) {
         LOGI("HTTP", "CometD streaming client disconnected");
         // Nur der Transport ist weg; die Slim-Abonnements gehoeren zur
@@ -1398,7 +1312,7 @@ void HttpServer::pollPushes() {
             const std::string titleNow = currentPlayerTitle();
             const char* stationNow = slim_ ? slim_->playback().station().name : "";
             const bool waitingNow = playingNow && !slim_->playback().playing();
-            if (!playerPushKnown_ || lastPushedStation_ != stationNow ||
+            if (!playerPushKnown_ || lastDisplay_!=displayRevision() || lastPushedStation_ != stationNow ||
                 waitingNow != lastPushedWaiting_ ||
                 playingNow != lastPlaying_ || pausedNow != lastPushedPaused_ ||
                 volNow != lastPushedVolume_ ||
@@ -1415,6 +1329,7 @@ void HttpServer::pollPushes() {
                 lastPushedPaused_ = playerPaused_ && playerPower_ && !playingNow;
                 lastPushedTitle_ = titleNow;
                 lastPushedStation_ = stationNow;
+                lastDisplay_=tsDisplay_;
                 lastPushedWaiting_ = waitingNow;
                 playerPushKnown_ = true;
                 LOGI("HTTP", "playerstatus gesendet play=%d waiting=%d Sender=%.63s",
@@ -1496,14 +1411,52 @@ void HttpServer::pollRequestClient() {
     }
 
     const uint32_t nowMs = millis();
+    if(requestOut_.pending() || requestOut_.failed()){
+        if(!requestOut_.poll(nowMs,radioio::Send{client_.fd()})){
+            LOGW("TIMING","http_failed ms=%u",unsigned(nowMs-firstByteMs_));
+            closeClient("send failed");
+        } else if(!requestOut_.pending()){
+            LOGI("TIMING","http_done ms=%u",unsigned(nowMs-firstByteMs_));
+            if(closeAfterDrain_) closeClient("response complete");
+            else clientSinceMs_=lastActivityMs_=nowMs;
+        }
+        return;
+    }
     if (!client_.connected() && client_.available() == 0) {
         closeClient("client disconnected");
         return;
     }
-    if (nowMs - lastActivityMs_ > config::kHttpRequestIdleTimeoutMs) {
+    if (nowMs - lastActivityMs_ > config::kHttpRequestIdleTimeoutMs ||
+        nowMs-clientSinceMs_>5000) {
+        if(!asset_.head && reqLen_) {
+            clientSinceMs_=lastActivityMs_=nowMs;
+            return webReply(408);
+        }
         LOGW("HTTP", "client timeout (%u ms) – schliesse",
              static_cast<unsigned>(config::kHttpRequestIdleTimeoutMs));
         closeClient("timeout");
+        return;
+    }
+
+    if (asset_.head) {
+        const uint8_t* bytes;
+        const size_t count=asset_.next(reqBuf_,bytes);
+        const int fd=client_.fd();
+        if (fd<0 || nowMs-clientSinceMs_>5000) {
+            closeClient("asset timeout");
+            return;
+        }
+        const int sent=lwip_send(fd,bytes,count,MSG_DONTWAIT);
+        if (sent>0) {
+            asset_.offset+=sent;
+            lastActivityMs_=nowMs;
+            if (asset_.offset==asset_.head+asset_.length) {
+                LOGI("TIMING","http_done ms=%u",unsigned(millis()-firstByteMs_));
+                closeClient("asset complete");
+            }
+        } else if (!sent || (errno!=EAGAIN && errno!=EWOULDBLOCK && errno!=EINTR)) {
+            closeClient("asset write failed");
+        }
         return;
     }
 
@@ -1513,6 +1466,7 @@ void HttpServer::pollRequestClient() {
         const int got =
             client_.read(reinterpret_cast<uint8_t*>(reqBuf_ + reqLen_), chunk);
         if (got <= 0) break;
+        if(!reqLen_) firstByteMs_=millis();
         reqLen_ += static_cast<size_t>(got);
         lastActivityMs_ = nowMs;
     }
@@ -1520,15 +1474,17 @@ void HttpServer::pollRequestClient() {
     size_t headerEnd = 0;
     size_t contentLength = 0;
     if (requestComplete(headerEnd, contentLength)) {
-        // Nur Header + gemeldete Body-Laenge als Anfrage werten.
-        reqLen_ = headerEnd + contentLength;
+        if(client_.available()>0) return webReply(413);
         processRequest();
+        if(!asset_.head && !requestOut_.pending() && !requestOut_.failed() &&
+           (hasClient_ || (hasStream_ && !streamOut_.pending() && !streamOut_.failed()))) {
+            LOGI("TIMING","http_done ms=%u",unsigned(millis()-firstByteMs_));
+        }
         return;
     }
     if (reqLen_ >= kRequestCap) {
         LOGE("HTTP", "Anfrage groesser als Puffer (%u) – 413",
              static_cast<unsigned>(kRequestCap));
-        respondSimple(413, "Payload Too Large\n");
-        closeClient("puffer voll");
+        webReply(413);
     }
 }

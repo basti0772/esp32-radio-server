@@ -1,5 +1,54 @@
 # STATUS
 
+30.12.2026 · **Bestätigt** · S2 nach vollständiger Sicherung geflasht,
+Hash, Boot, USB und WLAN-Anmeldung geprüft. Webtest mit TCP-Timeout,
+RSSI bis −96 dBm. **Offen** · Empfang verbessern, Webtest wiederholen,
+danach Wiedergabe prüfen. Siehe TEST_REPORT §30.
+
+30.12.2026 · **Bestätigt** · Ergänzung 4s, 0.15.1-stage04s auf NodeMCU-32S
+geflasht und Wiedergabe über USB wieder gestartet. Beide Builds mit
+Core 4.0.0 erfolgreich. S2 nur gebaut, 624 Byte statische DRAM-Reserve.
+**Offen** · Ursache der Ausfälle und automatische Wiederaufnahme am Gerät.
+USB-Dauermessung seit 08:54:10 MEZ, nach 24 Stunden auf Lücken und
+Trennungen prüfen (TEST_REPORT §29).
+
+21.12.2026 · 14:54:41 MEZ · **Bestätigt** · Erneuter Verbindungsverlust
+nach manuellem Radiostart. RX-Stillstand vor Schreibfehler, siehe §28.
+
+21.12.2026 · 07:18:10 MEZ · **Bestätigt** · COM5 verlor die Sitzung
+nach längerem SlimProto-RX-Stillstand. Zeitfolge in TEST_REPORT §28.
+
+21.12.2026 · **Bestätigt** · Ab 06:59:31 erweiterter Monitor auf COM5.
+Kein Abbruch im Kurztest. Ursache offen, siehe TEST_REPORT §28 und TOOLS.
+
+21.12.2026 · **Bestätigt** · USB-Langzeitmonitor für 4s auf COM5
+um 06:55:08 MEZ gestartet. Neue TCP-Verbindung um 06:55:19 erfasst.
+Vor Flash oder SCPI auf COM5 Monitor beenden, siehe docs/TOOLS.md.
+
+21.12.2026 · **Bestätigt** · 4s am NodeMCU-32S abgenommen. API und
+Wiedergabe zusammen geprüft, Testzugang widerrufen. Auf Nutzerwunsch
+zusätzlich S2-Build mit D-073 erfolgreich. **Blockiert** · COM6
+antwortet nicht mehr. Nur den S2 mit BOOT neu anschließen, Chip
+prüfen, Sicherung und Flash nachholen. Siehe TEST_REPORT §28.
+
+20.12.2026 · **Bestätigt** · 4r nach Rechnerwechsel auf COM5 mit IP.
+Gerätetest und Chrome auch bei Wiedergabe bestanden (TEST_REPORT §27).
+Später Player-Verbindung verloren. 4s implementiert, gebaut und geflasht,
+0.15.0-stage04s. Hosttests bestanden. Nach Neustart ohne IP, daher
+Gerätetest für API und Logitech-Sitzung blockiert. Als Nächstes
+`NET:IP?` prüfen, siehe PROJECT_STATUS und TEST_REPORT §28.
+
+19.12.2026 · 4r implementiert, kompiliert und auf ESP32 verifiziert
+(Version und Datenbestand). Browser- und Hosttests bestanden. Keine IP
+unter 4r und beim Gegenversuch mit 4j. Aktuell wieder 4r. Zuerst nach
+IP-Zuweisung Gerätetest gemäß TEST_REPORT §27 nachholen, dann 4s.
+
+19.12.2026 · 4q abgeschlossen. Architektur, Vertragsprüfung und Baseline
+siehe TEST_REPORT §26. Keine Webfunktion aktiviert. Weiter mit 4r, zunächst
+synthetische Ansichten und Gzip-Build. Alte GET-Aktionen gesperrt lassen.
+
+19.12.2026 · 4j gebaut und geflasht, Anzeigeprüfung am Radio offen (§25).
+
 Stand 19.12.2026 · 4h und 4i geflasht (0.12.0, D-067/068). Namenssuche am ESP32 per simuliertem Menürequest und Streamstart bestätigt. Physische Eingabe, Mehr-Taste und NVS-Neuschreiben offen. 4f zurückgestellt, kein Dauertest.
 
 **4b – Radio Browser am Radio** · D-059, 0.6.0-stage04b geflasht. Menüabruf und Wiedergabe über HTTPS-Proxy am Gerät bestätigt. Ein Verbindungsabbruch beim ersten SCPI-Lauf, siehe TEST_REPORT §14.

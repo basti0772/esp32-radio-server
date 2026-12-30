@@ -1,5 +1,93 @@
 # CHANGELOG
 
+## 2026-12-30 · GitHub-Ausgabe 4s
+
+- Bereinigter Stand 41fee2c mit aktualisierter Übersicht und S2-Teststatus.
+
+## 2026-12-30 · 4s · S2-Gerätetest
+
+- **Hinzugefügt** · Sicherung, Flash-Verifikation und Grenzen des
+  S2-Hardwaretests in TEST_REPORT §30 dokumentiert. Firmware unverändert.
+
+## 2026-12-30 · 4s · Stabilitätskorrektur 0.15.1
+
+- **Hinzugefügt** · RadioSocket.h und RadioTransport.h für begrenzte
+  Sendewarteschlangen, USB-Zeitmessungen, playback_report.py und Tests.
+- **Geändert** · Keepalive bevorzugt bedienen, bei Empfangsstille trennen
+  und nach ungeplantem Verlust einmalig beim gleichen Player fortsetzen.
+  Grenzen und Gerätetest siehe RECONNECTION §6 und TEST_REPORT §29.
+
+## 2026-12-21 · 4s · Zweiter Abbruch
+
+- **Bestätigt** · Neustartangabe und Zeitfolge des zweiten Ausfalls
+  in TEST_REPORT §28 und den Statusdateien ergänzt.
+
+## 2026-12-21 · 4s · Netzwerkdiagnose
+
+- Nutzerbeobachtung zum roten Funksymbol und Quellen in TEST_REPORT
+  und RESEARCH ergänzt. Keine Geräteänderung.
+
+## 2026-12-21 · 4s · Verbindungsabbruch
+
+- **Bestätigt** · Zeitfolge aus dem USB-Monitor in TEST_REPORT §28
+  und den Statusdateien dokumentiert. Keine Änderung der Firmware.
+
+## 2026-12-21 · 4s · Untersuchung der Antwortzeiten
+
+- **Bestätigt** · USB-Monitor um Zeitlücken, unvollständige Schreibvorgänge,
+  CometD- und Proxy-Ereignisse erweitert. CSV-Kopfzeile korrigiert.
+  Kurztest und Grenzen in TEST_REPORT §28 und TOOLS dokumentiert.
+
+## 2026-12-21 · 4s · Langzeitdiagnose
+
+- **Bestätigt** · Passiven USB-Monitor tools/watch_radio.ps1 ergänzt.
+  Start und Verbindungsereignis geprüft. Keine Firmwareänderung.
+
+## 2026-12-21 · 4s · Gerätetest und zusätzliches ESP32-S2-Ziel
+
+- **Bestätigt** · API-Nachprüfung für NodeMCU-32S dokumentiert.
+  Arduino-Build mit Zielwahl, S2-Namen, speichersparende Statuskopie,
+  zwei Hostprofile und Tests ergänzt. D-073, TEST_REPORT §28 und
+  MEMORY_USAGE dokumentieren Build und Grenzen. S2-Upload offen.
+
+## 2026-12-20 · 4s · 0.15.0
+
+- **Im Code bestätigt** · GET /api/status und POST /api/scpi,
+  USB-Kopplung, Tokenwechsel und Widerruf, optionales Pages-CORS.
+  Gemeinsamer SCPI-Parser, begrenzte HTTP-Anfragen und Antwortfragmente.
+- CometD an Sitzungskennung und Gegenstelle gebunden, Origin auf
+  Legacy-Routen gesperrt, JSON-RPC-Rohdatenlog entfernt.
+- Hosttests, Geräteprüfung, API-Test und Dokumentation ergänzt.
+  Testumfang und Grenzen siehe TEST_REPORT §28. Web-Demo unverändert.
+
+## 2026-12-20 · 4r · Nachprüfung nach Rechnerwechsel
+
+- **Bestätigt** · Gerätetest und Browserprüfung im Leerlauf in
+  TEST_REPORT §27 ergänzt, STATUS und PROJECT_STATUS aktualisiert.
+  D-071 bleibt unverändert. Kein Eingriff in Firmware oder Netzwerksetup.
+
+## 2026-12-19 · 4r · 0.14.0
+
+- Gemeinsame Radio-Vorschau mit synthetischen Daten, sieben Ansichten,
+  sechs Schnellwahlen, lokalen SVGs und responsivem Layout.
+- Reproduzierbare Gzip-Ressourcen, ETags, Teilübertragungen aus dem
+  Flash, Arduino- und PlatformIO-Buildintegration sowie Tests ergänzt.
+- Alten GET-Steuerzweig aus HttpServer entfernt. Die frühere WebPage
+  bleibt als getrennte Testreferenz ohne HTTP-Route erhalten.
+
+## 2026-12-19 · 4q · Webarchitektur
+
+- Plan für 4q–4z, Modul- und Speicheranalyse, API- und Sicherheitsentwurf,
+  Pages- und USB-Konzept, leere Quellverzeichnisse und fünf Vertragstests.
+- Projektstatus gekürzt, vorherige Übergabe in docs/PROJECT_STATUS_4j.md
+  erhalten. Keine Änderung an Firmware, Partitionen oder GitHub.
+
+## 2026-12-19 · 4j · 0.13.0
+
+- Interpret und Senderdetails im Playerstatus, optionale Bildadresse.
+- Land, erstes Genre, Bitrate und Logo bei Radio-Browser-Ergebnissen
+  bis Position 50 berücksichtigen und bei neuen Favoriten übernehmen.
+
 ## 2026-12-19 · 4i · 0.12.0
 
 - „Sender suchen“ im Radio-Browser-Menü mit nativer Texteingabe,

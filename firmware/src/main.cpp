@@ -18,6 +18,8 @@
 #include "HttpServer.h"
 #include "Logger.h"
 #include "ScpiCommands.h"
+#include "WebAccess.h"
+#include "WebPolicy.h"
 #if __has_include("Secrets.h")
 #include "Secrets.h"
 #else
@@ -262,6 +264,26 @@ void executeScpiAction(const ScpiResult& result) {
     }
 }
 
+void dispatchScpi(const char* line, ScpiResult& result) {
+    scpiHandler.handle(line,buildScpiStatus(),result);
+}
+
+struct PendingWeb {
+    ScpiAction action=ScpiAction::kNone;
+    uint8_t volume=0;
+    char id[stationstore::kMaxId]={};
+} pendingWeb;
+
+void runPendingWeb() {
+    if(pendingWeb.action==ScpiAction::kNone) return;
+    ScpiResult result;
+    result.action=pendingWeb.action;
+    result.volume=pendingWeb.volume;
+    memcpy(result.stationId,pendingWeb.id,sizeof pendingWeb.id);
+    pendingWeb={};
+    executeScpiAction(result);
+}
+
 void pollScpi() {
     while (Serial.available() > 0) {
         const char c = static_cast<char>(Serial.read());
@@ -275,9 +297,13 @@ void pollScpi() {
             }
             if (scpiLen_ == 0) continue;  // Leerzeile / CRLF-Rest
             scpiLine_[scpiLen_] = '\0';
-            const ScpiStatus status = buildScpiStatus();
+            if(api::access.usb(scpiLine_)) {
+                wificonfig::wipe(scpiLine_,sizeof(scpiLine_));
+                scpiLen_=0;
+                continue;
+            }
             ScpiResult result;
-            scpiHandler.handle(scpiLine_, status, result);
+            dispatchScpi(scpiLine_,result);
             wificonfig::wipe(scpiLine_,sizeof(scpiLine_));
             if (result.response[0] != '\0') Serial.println(result.response);
             executeScpiAction(result);
@@ -378,6 +404,25 @@ bool readOwnMac(uint8_t mac[6]) {
 
 }  // namespace
 
+int api::dispatch(const std::string& line,std::string& reply) {
+    std::string id;
+    int code=api::command(line,id);
+    if(code!=200) return code;
+    if(!id.empty() && !stationStore.findById(id.c_str())) return 422;
+    if(pendingWeb.action!=ScpiAction::kNone) return 409;
+    ScpiResult result;
+    dispatchScpi(line.c_str(),result);
+    if(!result.ok) {
+        reply=std::to_string(result.errorCode)+",\"Rejected\"";
+        return 409;
+    }
+    reply=result.response;
+    pendingWeb.action=result.action;
+    pendingWeb.volume=result.volume;
+    memcpy(pendingWeb.id,result.stationId,sizeof pendingWeb.id);
+    return 200;
+}
+
 void setup() {
     Logger::begin(config::kSerialBaud,
                   static_cast<LogLevel>(config::kDefaultLogLevel));
@@ -394,6 +439,7 @@ void setup() {
          static_cast<unsigned>(getArduinoLoopTaskStackSize()));
 
     beginWifi();
+    api::access.load();
 
     uint8_t mac[6] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x01};
     if (readOwnMac(mac)) {
@@ -435,11 +481,17 @@ void setup() {
 }
 
 void loop() {
+    static uint32_t previous=0;
+    const uint32_t start=millis();
+    if(previous && start-previous>=100)
+        LOGW("TIMING","loop_gap ms=%u",unsigned(start-previous));
+    previous=start;
     pollWifiTrial();
     wifi.poll();
     discoveryServer.poll();
     slimprotoServer.poll();
     httpServer.poll();
+    if(!httpServer.sendingResponse()) runPendingWeb();
     pollScpi();
     maybeSaveStations();  // Aenderungen an Favoriten/MRU/Sendern persistieren
 

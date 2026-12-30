@@ -200,7 +200,21 @@ class Json {
                 s.hls = c_=='1' || c_=='t';
                 ok=skip();
             }
+            else if (!std::strcmp(key,"bitrate") && c_>='0' && c_<='9') {
+                unsigned rate=0;
+                do {
+                    if (rate<=65535) rate=rate*10+(c_-'0');
+                    next();
+                } while (c_>='0' && c_<='9');
+                s.bitrate=rate<=65535 ? rate : 0;
+                ok=true;
+            }
             else if (c_!='"') ok=skip();
+            else if (!std::strcmp(key,"tags")) {
+                ok=string(s.genre,sizeof(s.genre),true);
+                s.genre[std::strcspn(s.genre,",|")]=0;
+            }
+            else if (!std::strcmp(key,"favicon")) ok=string(s.icon,sizeof(s.icon));
             else if (!std::strcmp(key,"name")) ok=string(s.name,sizeof(s.name),true);
             else if (!std::strcmp(key,"countrycode")) ok=string(s.country,sizeof(s.country));
             else if (!std::strcmp(key,"codec")) ok=string(s.codec,sizeof(s.codec),true);
@@ -350,7 +364,7 @@ const char* RadioBrowserClient::extend() {
     if (block.count) extra_.reserve(kMenuSize-page_.count);
     for (unsigned i=0;i<block.count;++i) {
         const Station& s=block.rows[i];
-        extra_.push_back({s.name,s.url,s.codec,s.hls});
+        extra_.push_back({s.name,s.url,s.codec,s.country,s.genre,s.icon,s.hls,s.bitrate});
     }
     more_=block.count==limit;
     return nullptr;
@@ -364,6 +378,10 @@ const Station* RadioBrowserClient::at(unsigned index) const {
     std::strcpy(scratch_.name,s.name.c_str());
     std::strcpy(scratch_.url,s.url.c_str());
     std::strcpy(scratch_.codec,s.codec.c_str());
+    std::strcpy(scratch_.country,s.country.c_str());
+    std::strcpy(scratch_.genre,s.genre.c_str());
+    std::strcpy(scratch_.icon,s.icon.c_str());
+    scratch_.bitrate=s.bitrate;
     scratch_.hls=s.hls;
     return &scratch_;
 }

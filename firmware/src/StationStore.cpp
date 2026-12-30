@@ -163,6 +163,17 @@ bool StationStore::isFavorite(const char* id) const {
     return e != nullptr && e->favorite;
 }
 
+void StationStore::setDirectoryInfo(const char* id, const std::string& info,
+                                    uint16_t rate, const char* icon) {
+    const int i=indexOfId(id);
+    if (i<0 || info.size()>48 || info.find_first_of("|\r\n")!=std::string::npos) return;
+    auto& e=entries_[i];
+    e.directoryInfo=info;
+    e.directoryRate=rate;
+    if (icon && *icon && e.logoUrl.empty()) e.logoUrl=icon;
+    dirty_=true;
+}
+
 bool StationStore::setFavorite(const char* id, bool favorite) {
     const int idx = indexOfId(id);
     if (idx < 0) return false;
@@ -374,6 +385,9 @@ std::string StationStore::serialize() const {
     // gilt als AUTO-Default).
     for (size_t i = 0; i < count_; ++i) {
         const StationEntry& e = entries_[i];
+        if (!e.directoryInfo.empty() || e.directoryRate) {
+            out+="info="+std::string(e.id)+"|"+std::to_string(e.directoryRate)+"|"+e.directoryInfo+"\n";
+        }
         const bool nonDefault =
             e.streamMode != streamresolver::StreamMode::kAuto ||
             e.expectedContentType[0] != '\0' ||
@@ -457,7 +471,12 @@ bool StationStore::deserialize(const char* text, size_t len) {
         if (pass == 1) {
             // Nur stream=-Zeilen: Jetzt existieren alle Sender
             // (auch custom=), also direkt anwenden statt sammeln.
-            if (splitKeyValue(line.c_str(), "stream", value)) {
+            if (splitKeyValue(line.c_str(),"info",value)) {
+                char id[kMaxId]={}, rate[8]={};
+                const char* p=nextField(value,id,sizeof(id));
+                if (p) p=nextField(p,rate,sizeof(rate));
+                if (p) setDirectoryInfo(id,p,static_cast<uint16_t>(std::atoi(rate)),nullptr);
+            } else if (splitKeyValue(line.c_str(), "stream", value)) {
                 // stream=<id>|<mode>|<ct>|<kindInt>|<meta01>|<logo>
                 char id[kMaxId] = {0};
                 char modeTok[16] = {0};

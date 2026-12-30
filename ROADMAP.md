@@ -399,6 +399,123 @@ Build, Hosttests, ESP32 und physische Eingabe getrennt bewerten.
 
 Commit-Titel `Stage 04i - Search Radio Browser by name on the radio`
 
+## Etappe 4j – Senderdetails in der Wiedergabeansicht
+
+Auf Nutzerwunsch nach 4i. Titel, Interpret, Sendername, Favoritenstatus,
+Land, Genre, Format, Bitrate und Logo nach Verfügbarkeit anzeigen.
+Änderungen an das Radio melden. Stationstasten und bisherige Senderdaten
+erhalten. Softwareprüfung und tatsächliche Darstellung getrennt bewerten.
+
+Commit-Titel `Stage 04j - Show station details and artist on Now Playing`
+
+## Webprojekt 4q–4z · Auftrag vom 19.12.2026
+
+4j ist der lokale Ausgangsstand. Für 4k–4p liegen keine eigenständigen
+Etappen vor. 4q folgt auf ausdrücklichen Auftrag, 4f bleibt zurückgestellt.
+Verbindliche Entwürfe stehen in [WEB_UI](docs/WEB_UI.md),
+[WEB_API](docs/WEB_API.md) und [WEB_INSTALLER](docs/WEB_INSTALLER.md).
+
+**Abnahme je Etappe** · Änderungen klein halten, neue Unit-Tests ergänzen,
+Python- und C++-Hosttests ausführen, Firmware bauen, Flash, statischen RAM
+und verfügbare Laufzeitwerte vergleichen. Diff und private Daten prüfen.
+PROJECT_STATUS, STATUS, CHANGELOG, ROADMAP, DECISIONS und Testbericht
+aktualisieren. Testgrenzen nennen und lokal mit vorgegebenem Titel
+committen. Kein Push oder Deployment ohne Auftrag.
+
+### 4q – Bestandsaufnahme und Architektur
+
+Lokalen und öffentlichen Stand, Module, Werkzeuge, Speicher, bisherige
+Steuerwege und Risiken erfassen. Gemeinsame Verzeichnisstruktur, API,
+Zugriffsschutz und Testplan definieren. Keine Laufzeitänderung.
+
+Commit-Titel `Stage 04q - Plan shared web architecture and record resource baseline`
+
+### 4r – Lokale Weboberfläche
+
+Stand 19.12.2026 · Implementiert, Host- und Browserprüfung bestanden.
+Geräteprüfung und Grenzen siehe TEST_REPORT §27. Nächste Etappe 4s.
+
+Gemeinsame HTML-, CSS-, JS- und SVG-Quellen mit responsivem Hi-Fi-Layout
+und synthetischen Beispielen. Gzip-Generator in Python, deterministische
+Flash-Arrays, MIME-Typen und ETags. Alte GET-Aktionen abtrennen. Offline
+im Browser und in Fragmenten auf Port 9000 prüfen. Keine echten
+Steuerbefehle vor 4s. Größenvergleich und Wiederholungsbuild.
+
+Commit-Titel `Stage 04r - Embed a responsive offline radio interface`
+
+### 4s – HTTP-SCPI und Status-API
+
+USB- und HTTP-Dispatcher gemeinsam nutzen. Status, Positivliste,
+USB-Kopplung, Token, Host, Origin, CORS, CSRF, Limits, Fehler und
+Legacy-Pfade gemäß WEB_API prüfen. Keine Zustandsänderung via GET.
+Negativtests und Regression der Logitech-Sitzung vor Freischaltung.
+
+Commit-Titel `Stage 04s - Secure HTTP commands and expose player status`
+
+### 4t – Radiofernsteuerung
+
+Start, Stopp, entprellte Lautstärke, Senderwechsel, sechs Schnellwahlen,
+Metadaten und Bildfallback anbinden. Mute nur bei Geräteunterstützung.
+Polling 3/15 Sekunden, Timeout und Wiederanlauf. Abgleich mit Bedienung
+am Radio, Offline-Fall und ausgeblendetem Tab.
+
+Commit-Titel `Stage 04t - Connect playback controls and live metadata`
+
+### 4u – Senderverwaltung
+
+Paginierte Sender, Favoriten, Radio-Browser-Suche, flüchtige Titelhistorie,
+System und Diagnose. Suchschritte begrenzen und veraltete IDs ablehnen.
+Tests für Parallelzugriffe, volle Listen, Ausfälle, HTTPS und Heap.
+
+Commit-Titel `Stage 04u - Add paged stations favorites search and history`
+
+### 4v – GitHub-Pages-Webseite
+
+Projektübersicht, Hardware, Installation, WLAN, gemeinsame Radioansicht,
+Terminal und Dokumentationslinks in einer lokal getesteten Pages-Ausgabe.
+Nur eingegebene Ziele, Verbindungsprobe, HTTPS-/LAN-Grenzen, Direktlink.
+Browserdokumentation neu prüfen, Kompatibilitätsmatrix erstellen.
+
+Commit-Titel `Stage 04v - Prepare the shared GitHub Pages interface`
+
+### 4w – Firmware-Build und Web-Flasher
+
+Saubere, versionierte Firmware aus öffentlichen Quellen erzeugen.
+Manifest aus Builddaten, Offset- und Partitionsprüfung, ESP Web Tools,
+Versionswahl, Fortschritt, Fehler, BOOT/RESET und Treiberhilfe.
+Erhalt von NVS bei kompatiblen Updates und explizite Löschbestätigung
+prüfen. Keine Veröffentlichung.
+
+Commit-Titel `Stage 04w - Prepare verified browser installation artifacts`
+
+### 4x – USB-SCPI und WLAN-Assistent
+
+Web Serial 115200, exklusiver Portzugriff, Logfilter, Terminal,
+WLAN-Validierung, PENDING, Neustart nach Bestätigung, Wiederverbinden,
+Profilprüfung, IP und lokaler Link. Test mit synthetischen Geheimnissen
+und Abbruchfällen ohne Protokollierung.
+
+Commit-Titel `Stage 04x - Add USB terminal and WiFi setup wizard`
+
+### 4y – GitHub Actions
+
+Versionen und Abhängigkeiten fixieren. Tests, Assets, Firmware,
+Speicherbericht, Manifest, Prüfsummen, Releases und Pages vorbereiten.
+Nur Release-Tag oder manueller Auslöser für Veröffentlichung. Keine
+bestehenden Releases überschreiben. Berechtigungen und Trockenlauf prüfen.
+
+Commit-Titel `Stage 04y - Prepare reproducible CI and release workflows`
+
+### 4z – Integration und Optimierung
+
+Lokale und Pages-Variante am Desktop und Smartphone testen, Installations-
+und Updatepfade prüfen. Speicher und Antwortzeiten optimieren. Direkt-
+und HTTPS-Wiedergabe, parallele Browser, CometD, Suche, Favoriten, Tasten,
+WLAN-Reconnect und Fragmentierung gegen 4q vergleichen. Offene Tests
+benennen, Dokumentation und Release-Kandidaten lokal fertigstellen.
+
+Commit-Titel `Stage 04z - Validate and optimize the integrated web release`
+
 ## Etappe 4f – Stabilität und Gerätetest (zurückgestellt)
 
 Tasten, Anzeige, Wiederverbindung und Speicherverlauf am Radio prüfen.

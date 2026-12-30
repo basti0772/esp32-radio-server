@@ -14,6 +14,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#if defined(ARDUINO_ARCH_ESP32)
+#include <sdkconfig.h>
+#endif
 
 #include "StreamResolver.h"
 #include "StreamUrl.h"
@@ -28,7 +31,13 @@ constexpr size_t kMaxName = 64;
 
 constexpr size_t kMaxContentType = streamresolver::kMaxContentType;
 constexpr size_t kMaxLogoUrl = 256;
+// S2: save 24 * 64 bytes of static DRAM. Only this transient per-station
+// copy is shortened. The player error and serialized station data are unchanged.
+#if defined(CONFIG_IDF_TARGET_ESP32S2)
+constexpr size_t kMaxLastStatus = 32;
+#else
 constexpr size_t kMaxLastStatus = 96;
+#endif
 
 struct StationEntry {
     char id[kMaxId] = {0};
@@ -45,6 +54,8 @@ struct StationEntry {
     streamresolver::StreamKind playlistKind = streamresolver::StreamKind::kUnknown;
     bool metadataExpected = false;
     std::string logoUrl;
+    std::string directoryInfo;
+    uint16_t directoryRate = 0;
     // Letzter Stream-Status nur im RAM (kein Flash-Verschleiss durch
     // dynamische Zustandswechsel); wird nicht serialisiert.
     char lastStatus[kMaxLastStatus] = {0};
@@ -64,6 +75,8 @@ class StationStore {
 
     bool isFavorite(const char* id) const;
     bool setFavorite(const char* id, bool favorite);
+    void setDirectoryInfo(const char* id, const std::string& info,
+                          uint16_t rate, const char* icon);
     size_t favoriteCount() const;
     const StationEntry* favoriteAt(size_t n) const;  // n-teg Favorit in Listenfolge
 

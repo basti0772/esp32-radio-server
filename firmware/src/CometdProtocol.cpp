@@ -442,7 +442,8 @@ std::string buildPlayerStatusData(bool playerConnected, uint8_t volume,
                                   const std::string& playerName, bool power,
                                   const std::string& playlistTimestamp,
                                   bool waitingToPlay,
-                                  const std::string& itemAlbum, bool paused) {
+                                  const std::string& itemAlbum, bool paused,
+                                  const std::string& artist, const std::string& icon) {
     // Ausgeschaalt (Power-Taste) ist immer stop, egal was laeuft.
     const bool effPlaying = playerConnected && playing && power;
     // Pause (*plausibel*, Player.lua ['pause','1']): Stream steht, aber
@@ -492,9 +493,10 @@ std::string buildPlayerStatusData(bool playerConnected, uint8_t volume,
         extra += ",\"playlist_cur_index\":0,\"item_loop\":[{\"style\":"
                  "\"itemplay\",\"text\":" +
                  quoted(currentTitle) + ",\"track\":" +
-                 quoted(currentTitle) + ",\"artist\":\"\",\"album\":" +
-                 quoted(itemAlbum) +
-                 ",\"trackType\":\"radio\",\"params\":{\"playlist_index\":0}}]";
+                 quoted(currentTitle) + ",\"artist\":" + quoted(artist) +
+                 ",\"album\":" + quoted(itemAlbum);
+        if (!icon.empty()) extra += ",\"icon\":" + quoted(icon);
+        extra += ",\"trackType\":\"radio\",\"params\":{\"playlist_index\":0}}]";
     }
     // LMS-statusQuery-Felder (Versuch-4-Capture, bestaetigt): Player.lua
     // loest notify_playerPlaylistChange nur bei sich aendernder

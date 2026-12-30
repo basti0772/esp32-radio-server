@@ -1478,3 +1478,274 @@ per RADIO:PLAY 1 wieder gestartet. Lautstärke 17, PLAYING, TX von
 
 *Offen* · Physische Eingabe, Kontextmenü, NVS-Schreiben und Wiederladen
 nach einer echten Änderung. Keine Favoriten im Gerätetest geändert.
+
+## 25. Senderdetails · 19.12.2026 · 4j
+
+*Bestätigt* · Python 25 Tests und C++ 1.698 Prüfungen bestanden.
+Arduino CLI NodeMCU-32S, min_spiffs, 1.309.991 Byte Programm, 89.076
+Byte globale Variablen. Flash an COM4 per Hash verifiziert. IDN 0.13.0,
+Radio verbunden, MDR JUMP bereits PLAYING bei Lautstärke 25. Kein
+erneuter Senderwechsel. 18 Sender, Prüfsummen von Katalog und Favoriten
+wie vor dem Flash. *Offen* · Sichtprüfung der Zusatzzeile und des Logos,
+Langzeittest der größeren Suchtreffer unter TLS.
+
+## 26. Architektur und Bestandsaufnahme · 19.12.2026 · 4q
+
+*Bestätigt* · 30 Python-Tests bestanden. Davon fünf neue Prüfungen
+für Quelltrennung, API-Grenzen, Befehlsnamen, Gerätegrenzen und Roadmap.
+1.698 C++-Prüfungen ohne Fehler. Python 3.13.17 und g++ 8.3.0.
+Arduino CLI 1.6.0 mit Core 4.0.0, NodeMCU-32S, min_spiffs, Exit 0.
+Kontrollbuild aus hashgeprüften 4j-Quellen mit separatem Ausgabeordner.
+1.309.991 von 1.966.080 Byte, 89.076 Byte globale Variablen, jeweils
+Differenz 0. Kein Upload in 4q. Kein Release-Build.
+
+*Hardware* · Lesende USB-Stichprobe, 4j, PLAYING, Heap frei/minimal/größter
+Block 95.628/67.024/53.236 Byte. Kein Lasttest. Vergleich und offene
+Messungen siehe WEB_UI. Keine Browser-, Installations-, API-Sicherheits-
+oder CI-Laufzeittests, da für spätere Etappen geplant.
+
+## 27 · 19.12.2026 · 4r · Lokale Weboberfläche
+
+**Bestätigt am PC**
+
+- Python 3.13.17, tests/run_tests.py, 33 Tests bestanden. Zweimalige
+  Generierung bytegleich, Gzip-Rückvergleich und Vertrag geprüft.
+- g++ 8.3.0, firmware/test/run_host_tests.ps1, 1.751 Prüfungen bestanden.
+  Darunter kurze Schreibvorgänge mit 37 Byte, Routen, Header und ETags.
+- Chrome headless, web/tools/check_browser.py, Loopback Port 9000 mit
+  512-Byte-Fragmenten und gesperrter externer Namensauflösung. 360 und
+  1.280 CSS-Pixel bestanden, Screenshots geprüft. Sieben Ansichten,
+  Suche, Favoriten, Lautstärke, Weiter und Stopp nur simuliert.
+- Arduino CLI 1.6.0, ESP32-Core 4.0.0, NodeMCU-32S, min_spiffs.
+  1.319.399 Byte Programm, 89.092 Byte globale Daten. Gzip in Byte
+  für CSS 2.017, Cover 1.165, Logo 189, HTML 1.039 und JS 2.452.
+  Vergleich siehe MEMORY_USAGE. PlatformIO mangels pio nicht getestet.
+
+**Bestätigt am ESP32**
+
+Nur Anwendung ab 0x10000 über COM4 geschrieben und Hash geprüft.
+Vor Flash 4j ohne verbundenen Player, IDLE. 4r meldete 0.14.0-stage04r,
+WLAN-Profil SAVED und WLAN-Assoziation, aber keine IP-Adresse, auch nach
+Neustart. SYST:HEAP? offline 133660,129700,73716. Kontrollflash 4j
+ergab nach 107 s ebenfalls keine Adresse, Profil SAVED, 18 Sender.
+Ursache offen. Keine Router-, NVS- oder Radio-Firmwareänderung veranlasst.
+Abschließend 4r erneut geschrieben, Hash und Version bestätigt. Weiter
+ohne IP, IDLE, Lautstärke 25. Alle 18 Sender vorhanden. SHA-256-Präfixe
+(je 8 Byte) der Sender- und Favoritenlisten wie vor dem ersten Flash.
+
+**Noch zu bestätigen** – Nach IP-Zuweisung web/tools/check_device.py
+mit der ESP32-Adresse ausführen, anschließend Browser und Wiedergabe
+parallel prüfen. Der Loopback-Test belegt keine Übertragung vom Gerät.
+Keine öffentliche Bereitstellung.
+
+### Nachprüfung 20.12.2026 auf dem neuen PC (4r)
+
+**Bestätigt** · USB COM5, `*IDN?` meldet 0.14.0-stage04r,
+`NET:IP?` liefert eine LAN-Adresse. Ursache des früheren Ausfalls
+**unbelegt**. Python 3.12.14 aus der lokalen Codex-Laufzeit, 33/33 Tests
+bestanden. Chrome auf Loopback bei 360 und 1.280 CSS-Pixeln bestanden.
+`web/tools/check_device.py` auf Port 9000 am ESP32 bestanden. Alle
+fünf Gzip-Dateien bytegleich, MIME, ETags, 304, 406 und beide
+API-GETs (404) geprüft. Chrome direkt am ESP32 zeigte im gerenderten
+DOM Nordwelle und 23 Schaltflächen (synthetische Vorschau).
+
+**Bestätigt** · Zunächst IDLE. Nach Nutzerbestätigung der Wiedergabe
+erneut Gerätetest und Chrome direkt am ESP32 bestanden. USB davor und
+danach `PLAY:CONN?` = 1 und `PLAY:STAT?` = PLAYING. Keine kontinuierliche
+Audiomessung. Kein neuer Build für 4r. Keine Änderung an D-071.
+
+**Späterer Abbruch unter 4r** · Nutzer meldete Stille. USB zunächst
+PLAYING, RECON 0, RX/TX 0 und BUF 0,0. Bei 5.005 s Uptime IDLE,
+„Player-Verbindung verloren“, zwei Disconnects seit Boot. WLAN am
+ESP32 verbunden, RSSI −72 dBm. Discovery-Zähler stieg von 52 auf 53,
+SlimProto RX/TX unverändert. Quelle der Discovery und Auslöser des
+Abbruchs **unbelegt**. Kein Stoppkommando oder Flash im Testzeitraum.
+Die Statusabfrage allein belegt keine hörbare Wiedergabe.
+
+## 28 · 4s · HTTP-SCPI und Status · 20.12.2026
+
+**Bestätigt** · Nach Freigabe LLVM-MinGW 20261215 lokal eingerichtet.
+Python aus der Codex-Laufzeit und Compiler-bin für den jeweiligen
+Prozess in PATH gesetzt. PowerShell-Skripte mit prozesslokaler
+ExecutionPolicy Bypass gestartet. Keine dauerhafte Richtlinienänderung.
+
+**Host** · Python 3.12.14, 33/33. LLVM-MinGW, 1.879 Prüfungen ohne
+Fehler. WebPolicy mit synthetischen Headern, Längen, Befehlen,
+Origins, Preflight, simuliertem Tokenvergleich, Aufrufzähler,
+Ratenbegrenzung und Sitzungsvoraussetzungen geprüft. Diese Tests
+belegen weder die NVS-Speicherung noch den Ablauf am echten Radio.
+
+**Build und Gerät** · Arduino-Core 4.0.0, NodeMCU-32S, min_spiffs
+und Partitionen geprüft, 1.328.835 Byte Programm und 89.388 Byte
+globale Daten (MEMORY_USAGE). Nur die Anwendung ab 0x10000 auf COM5
+mit esptool 5.3.1 geschrieben, Hash verifiziert. `*IDN?` bestätigt
+0.15.0-stage04s. 18 Sender, SHA-256-Präfixe (8 Byte) der seriellen
+Sender- und Favoritenlisten vor und nach Flash gleich. Profil SAVED.
+Bei 96 s WLAN-Assoziation nach Wiederholung, bei 125 s noch IP
+0.0.0.0. Ähnliches Bild in §27. Ursache **unbelegt**.
+USB `WEB:PAGES OFF` mit OK bestätigt. Bei 151 s weiter keine IP.
+Geräteprüfung zu diesem Zeitpunkt noch offen.
+
+### Nachprüfung 21.12.2026 · NodeMCU-32S
+
+**Bestätigt** · Nutzer meldete wieder Wiedergabe. COM5 mit IP, 4s,
+18 Sender, beide Listenprüfwerte gleich. Ursache der IP-Verzögerung
+**unbelegt**. check_device.py --stage 4s und check_api.py bestanden.
+Alle fünf Ressourcen, ETags, 304, 406, 405 und 401 geprüft. Statusfelder,
+Abfrage PLAY:STAT?, falsche Origin, Befehlsgrenzen und Origin-Sperre
+der beiden Legacy-Pfade geprüft. USB-Kopplung am Gerät. Nach Rotation
+alter Zugang 401, neuer 200. Widerruf OK und danach 401. Chrome
+direkt vom ESP32 mit Demo Nordwelle und 23 Schaltflächen.
+PLAYING und verbunden vor und nach den Tests, Lautstärke unverändert.
+Kein aktiver Senderwechsel oder künstlich ausgelöster Reconnect.
+Hosttests erneut 1.879/0 und 33/33. Keine Kopplung zurückgelassen.
+
+### Zweites Ziel ESP32-S2 · 21.12.2026
+
+**Bestätigt** · Chip per USB als ESP32-S2 Revision 0.0 mit 4 MiB
+Flash identifiziert. MicroPython auf COM7, Bootloader COM6.
+Arduino Core 4.0.0. Beide Ziele gebaut, Partitionstabellen geprüft.
+Erstes S2-Linken gescheitert, zweites mit D-073 bestanden, Größen
+siehe MEMORY_USAGE. Python 33/33. C++ je 1.882 Prüfungen ohne Fehler
+für Standard und `run_host_tests.ps1 -S2`, einschließlich Begrenzung
+der Statuskopie und unveränderter Serialisierung. Der zweite Hostlauf
+prüft die Speichergrenze, emuliert weder USB noch den Single-Core-Chip.
+
+**Blockiert** · Sicherung über COM6 brach mit esptool 5.3.1 ab.
+Mit dem lokal vorhandenen esptool 5.7.0 stockte der Lesevorgang,
+danach Windows-Fehler 121 beim Öffnen. Keine vollständige neue
+Sicherung und kein Schreibvorgang. S2 mit BOOT neu anschließen.
+COM5 nicht für das S2-Ziel verwenden.
+
+### Abbruchdiagnose COM5 · 21.12.2026 · MEZ
+
+**Bestätigt** · 06:57:22 bis 06:59:13 alle 23 Statuswerte PLAYING,
+22 Abstände laut Gerätezeit 5.000–5.004 ms. SlimProto RX 501 → 626,
+TX 170 → 192. Disconnects konstant 2. Ab 06:58:15 zwölf einzelne
+GET / vom PC mit neuer TCP-Verbindung, 5,3 s Pause. Alle 200,
+ETag und Gzip-Inhalt wie lokal. Zeit bis vollständiger Antwort
+in ms 375, 47, 63, 62, 63, 79, 79, 63, 47, 63, 78, 62.
+Diese Messung enthält den Verbindungsaufbau. Kein direkter Messwert
+für die Antworten auf CometD-Anfragen des Radios.
+
+**Bestätigt im Code** · SlimProtoServer.cpp sendFrame und HttpServer.cpp
+writeAllTo verwenden NetworkClient::write. Im installierten Arduino-Core
+4.0.0, libraries/Network/src/NetworkClient.cpp, Zeilen 31–32 und 400–469,
+zehn Versuche mit je einer Sekunde select-Wartezeit, Rücksetzung bei
+Teilfortschritt. Bei ausbleibendem Fortschritt schließt der Core selbst.
+SlimProtoServer::poll prüft connected und available, ohne den Initiator
+der Trennung zu ermitteln. Die Meldung „vom Radio geschlossen“ allein
+ist daher kein Beleg für einen Abbruch durch das Radio.
+
+**Plausibel** · Ein blockierter Schreibvorgang verzögert andere Aufgaben
+in loop(). Ob er Auslöser oder Folge des früheren Abbruchs war, ist
+**unbelegt**. Ab 06:59:31 erweiterter passiver Monitor, siehe TOOLS.
+Parser mit synthetischen Testzeilen für kurzen Schreibvorgang, Anfragetyp
+und 9.000-ms-Lücke geprüft. Keine Firmwareänderung.
+
+**Bestätigt** · 06:59:47,526 CometD-Anfrage. Nach 499 ms Gerätezeit
+HTTP-Zähler 78 → 79. Nach 3.014 ms ab Anfrage HTTP-Timeout, danach
+bis 07:00:18 PLAYING und Disconnects unverändert 2. **Plausibel** ist
+der reguläre 3-s-Leerlauf nach der Antwort. Ohne Socket-ID keine
+eindeutige Zuordnung. Empfangszeit im Radio **unbelegt**.
+
+### Abbruch 21.12.2026 · COM5 · MEZ
+
+**Bestätigt** im lokalen radio-COM5-20261221-timing.csv. Zwischen
+07:17:18 und :23 stieg SlimProto RX von 1.866 auf 1.869, danach bis
+07:26:51 unverändert. TX stieg von 410 um :23 auf 417 um :58.
+07:17:39,886 CometD getrennt. 07:18:10,749 Schreibfehler 0/30 Byte,
+Statusintervall 12.564 ms, 07:18:10,796 Socket getrennt. 07:18:15
+IDLE, player_lost. ESP32-WLAN laut Messpunkten verbunden. Letztes
+protokolliertes CometD-Kommando 07:14:36. Kein BYE im Monitor.
+
+**Plausibel** · Der fehlgeschlagene Keepalive folgte dem Ausbleiben
+der Playerdaten. **Unbelegt** · Ursache des RX-Stillstands, Zeitpunkt
+des hörbaren Ausfalls, WLAN-Zustand des Radios und Absender der
+Discovery-Anfragen. Kein Nachweis einer verspäteten HTTP-Antwort.
+
+**Nutzerbeobachtung** · Beim Ausfall wird das Funksymbol unten rechts
+rot. Zeitpunkt des Farbwechsels relativ zum RX-Stillstand unbekannt.
+WLAN-Anmeldung und IP am Radio prüfen, siehe RESEARCH. RSSI im
+USB-Protokoll gehört ausschließlich zum ESP32.
+
+### Zweiter Abbruch 21.12.2026 · COM5 · MEZ
+
+**Nutzerbestätigung** · Das Radio war zuvor manuell neu gestartet
+worden. Keine belegte automatische Wiederaufnahme. Die Aufzeichnung
+fehlte von 07:50:46 bis 14:52:55. Ab 14:52:56 PLAYING.
+
+**Bestätigt** · CometD-Anfrage 14:53:47, HTTP-Leerlauf 14:53:50.
+Ab 14:53:51 RX unverändert 2.680. Bis 14:54:31 TX 567 → 575.
+14:54:41,953 Schreibfehler 0/30 Byte, Statusintervall 10.500 ms,
+14:54:41,996 Socket getrennt. 14:54:52 weiteres Intervall 10.071 ms,
+IDLE und CometD getrennt. Anders als morgens wurde der CometD-Abbruch
+erst nach der SlimProto-Trennung erkannt. Bei beiden Ausfällen blieb
+RX vor dem Schreibfehler stehen. Grund und Zeitpunkt des Tonausfalls
+**unbelegt**. Der HTTP-Leerlauf allein belegt keine verspätete Antwort.
+
+## 29 · 4s · Stabilitätskorrektur 0.15.1 · 30.12.2026
+
+**Vorbefund** · 29.12. MEZ, lokales radio-COM5-20261229-timing.csv.
+10:07:49 CometD getrennt, 10:08:21 0/30 Byte, Statusintervall
+15.014 ms, 10:08:22 Player getrennt. Um 10:36:24 zusätzlich WLAN-Verlust
+am ESP32, Verbindung 10:38:04 wieder da. Der spätere WLAN-Ausfall
+erklärt den vorherigen Abbruch nicht. Die Aufzeichnung endete 10:40:23.
+Am 30.12. vor dem Flash wieder PLAYING auf COM5 mit Version 0.15.0.
+Keine Firmwareänderung am Radio und keine Netzwerkanfrage an das Radio.
+
+**Hosttests** · Python 3.13, 35/35 inklusive Auswertung mit künstlichen
+Messreihen. LLVM-MinGW 20261215, je 2.553 Prüfungen ohne Fehler für
+Standard und -S2. Simuliert sind Teilsendungen mit Reihenfolge,
+mehrteilige HTTP-Chunks, 600 erfolglose Sendeversuche über 3 s
+simulierter Zeit, Puffergrenzen, Zurücksetzen nach Fehler, Uhrüberlauf,
+30-s-Grenze und bedingte Wiederaufnahme. Keine Aussage über Funkqualität.
+PowerShell-Parser mit synthetischen Timing-, Trennungs- und
+Wiederaufnahmezeilen geprüft.
+
+**Werkzeuge** · Vorläufiger Build mit dem hier aktiven Core 3.3.12
+beim NodeMCU-32S erfolgreich, beim S2 8.208 Byte DRAM-Überlauf.
+Nicht geflasht. Für beide Projektziele Core 4.0.0 separat unter
+RadioBuild/Arduino4 aus dem Arduino-Paketcache eingerichtet.
+Die Standardinstallation bleibt unverändert.
+
+**Bestätigt** · Arduino-ESP32 4.0.0, min_spiffs, jeweils 1.966.080 Byte
+App-Platz. NodeMCU-32S 1.331.231 Byte Programm und 89.500 Byte globale
+Daten. ESP32-S2 1.309.296 und 114.956 Byte. Laut S2-Linkerkarte bleiben
+zwischen BSS-Ende 0x3ffddd90 und Segmentende 0x3ffde000 nur 624 Byte.
+Das ist keine Messung des freien Laufzeit-Heaps.
+
+**Gerätetest** · NodeMCU-32S, App-Sicherung lokal, nur App geflasht,
+Hash geprüft. Nach 18 s WLAN und Player verbunden. 18 Sender, Favoriten,
+Streamauswahl und Lautstärke unverändert. Nach Boot IDLE, per USB
+PLAY:START ausgelöst. Webtest check_device.py --stage 4s bestanden
+(Assets, Cache, Kodierung und API-Grenzen). USB-Messung ab 08:54:10 MEZ,
+bis 08:55:26 mindestens 69 s fortschreitende Playerzeit ohne erkannte
+Lücke oder Trennung. Keine akustische Messung.
+
+**Offen** · 24 h Dauerlauf, automatische Wiederaufnahme bei echtem
+Verbindungsverlust, Ursache früherer Ausfälle und S2-Gerätetest.
+Keine absichtliche Unterbrechung zum Test der Wiederaufnahme.
+
+## 30 · 4s · S2-Gerätetest am 30.12.2026
+
+**Bestätigt** · MicroPython auf dem ESP32-S2 per USB identifiziert,
+mit machine.bootloader() in den ROM-Bootloader gewechselt. Mit esptool
+5.3.1 und --no-stub 4.194.304 Byte gesichert (4.410,8 s). Größe,
+Bootkennung und MicroPython-Marker geprüft. Sicherung nur in captures/raw,
+Wiederherstellung ungetestet. Komplettes S2-Image aus §29 geschrieben,
+Hash verifiziert. USB-CDC auf COM6 meldet 0.15.1-stage04s.
+
+**Bestätigt** · In einem Lauf 35 fortlaufende USB-Abfragen beantwortet.
+In einem weiteren Lauf SERVER_READY bzw. WLAN mit DHCP, RSSI −96 bis
+−93 dBm, nach Webversuch 13.036 Byte Heap frei, Minimum 8.040 Byte,
+größter Block 7.668 Byte. PLAY:CONN? meldet 0. check_device.py --stage 4s
+mehrfach TCP-Timeout, auch bei laufender USB-Diagnose. Einzelabruf
+Port 9000 scheitert nach 21 s. Nach Schließen und Wiederöffnen des
+USB-Ports teils keine Antwort, nach USB-Neustart wieder erreichbar.
+**Plausibel** · Schwacher Empfang als Mitursache. Kein Absturz belegt.
+**Offen** · Bei besserem Empfang Webtest und Player-Test wiederholen.
+
+**Getrennte Beobachtung** · COM5 meldete um 09:51:29 MEZ nach
+30.004 ms Empfangsstille rx_timeout, also vor dem S2-Schreibvorgang.
+Die Ursache der Empfangsstille ist offen.

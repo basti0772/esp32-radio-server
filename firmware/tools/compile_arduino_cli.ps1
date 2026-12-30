@@ -2,13 +2,15 @@
 # Arduino IDE (Alternative zu PlatformIO, siehe firmware/README.md).
 # Das Repo-Layout ist PlatformIO (src/+ include/); arduino-cli braucht ein
 # Sketch-Verzeichnis. Dieses Skript spiegelt die Quellen in ein temp.
-# Sketch-Verzeichnis und uebersetzt mit FQBN esp32:esp32:nodemcu-32s.
+# Sketch-Verzeichnis. Standard NodeMCU-32S, alternativ -Target esp32s2.
 #
 # Aufruf:  powershell -ExecutionPolicy Bypass -File firmware\tools\compile_arduino_cli.ps1
 # Optional: -Upload -Port COMx   (flasht zusaetzlich auf den angegebenen Port)
 param(
     [switch]$Upload,
-    [string]$Port = ''
+    [string]$Port = '',
+    [ValidateSet('nodemcu-32s','esp32s2')]
+    [string]$Target = 'nodemcu-32s'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -34,6 +36,9 @@ if (Test-Path $sketch) {
 }
 New-Item -ItemType Directory -Force -Path $sketch | Out-Null
 Copy-Item (Join-Path $srcDir '*') $sketch -Recurse -Force
+$generator = Join-Path (Split-Path $firmware -Parent) 'web\tools\build_web.py'
+& python $generator --out $sketch
+if ($LASTEXITCODE -ne 0) { throw 'Web asset build failed' }
 Copy-Item (Join-Path $firmware 'include\Config.h') $sketch -Force
 $secrets = Join-Path $firmware 'include\Secrets.h'
 if (Test-Path $secrets) {
@@ -53,6 +58,10 @@ Set-Content -Path (Join-Path $sketch 'ESP32RadioServerSketch.ino') -Encoding asc
 )
 
 $fqbn = 'esp32:esp32:nodemcu-32s'
+if ($Target -eq 'esp32s2') {
+    $fqbn = 'esp32:esp32:esp32s2:CDCOnBoot=cdc,UploadMode=cdc,FlashSize=4M,PartitionScheme=min_spiffs,PSRAM=disabled'
+}
+Write-Output "Board: $fqbn"
 # NodeMCU-32S has no PartitionScheme menu. Select the core's 4 MiB
 # min_spiffs profile and match the CLI size check to each 0x1e0000 slot.
 & $cli.Source compile --fqbn $fqbn --build-property 'build.partitions=min_spiffs' --build-property 'upload.maximum_size=1966080' --output-dir $build $sketch

@@ -1,4 +1,12 @@
-# MEMORY_USAGE – Speicher- und Ressourcenwerte (Etappen 3a–4g)
+# MEMORY_USAGE – Speicher- und Ressourcenwerte (bis 4s)
+
+## 4s · 30.12.2026 · 0.15.1
+
+**Bestätigt** · Arduino-ESP32 4.0.0, min_spiffs, jeweils 1.966.080 Byte
+App-Platz. NodeMCU-32S 1.331.231 Byte Programm und 89.500 Byte globale
+Daten. ESP32-S2 1.309.296 und 114.956 Byte. Laut S2-Linkerkarte bleiben
+zwischen BSS-Ende 0x3ffddd90 und Segmentende 0x3ffde000 nur 624 Byte.
+Das ist keine Messung des freien Laufzeit-Heaps.
 
 ## 4g · 19.12.2026
 
@@ -197,3 +205,43 @@ zusätzlich dynamischen Speicher, der nicht in den globalen Variablen
 enthalten ist. Der gemeinsame 2-KiB-Kopfpuffer und vier nur in
 pollStream benötigte 1-KiB-Felder verkleinern die dauerhaften
 Proxy-Puffer um 6 KiB. Laufzeitmessungen siehe TEST_REPORT §13.
+
+## 4r · 19.12.2026 · Gemeinsame Weboberfläche
+
+Bestätigt mit Arduino CLI, NodeMCU-32S, min_spiffs, alle Angaben in Byte.
+
+| Stand | Programm | Frei pro Slot | Globale Variablen |
+|---|---:|---:|---:|
+| 4q | 1.309.991 | 656.089 | 89.076 |
+| 4r | 1.319.399 | 646.681 | 89.092 |
+
+Differenz +9.408 Programm und +16 statisches RAM. Die fünf Gzip-Dateien
+belegen zusammen 6.862 Byte innerhalb des Programms. Beide Ziele
+(25 KiB Gzip und 2 KiB zusätzliches statisches RAM) eingehalten.
+238.588 Byte rechnerische RAM-Reserve sind kein Laufzeitmesswert.
+Heap unter paralleler Wiedergabe und Browserlast bleibt offen.
+
+## 4s · 20.12.2026 · API
+
+**Bestätigt** · Arduino CLI, Core 4.0.0, NodeMCU-32S, min_spiffs.
+1.328.835 Byte Programm, 637.245 Byte frei pro Slot. 89.388 Byte
+globale Variablen, 238.292 Byte rechnerische RAM-Reserve. Gegenüber
+4r +9.436 Byte Programm und +296 Byte statisches RAM. Gegenüber 4q
++312 Byte statisches RAM, Gzip unverändert bei 6.862 Byte.
+
+## 4s · 21.12.2026 · ESP32-S2
+
+**Bestätigt** · Erstes Linken mit unverändertem Katalog scheiterte
+um 800 Byte in dram0_0_seg. Nur auf S2 je 32 statt 96 Byte für
+den flüchtigen Stationsstatus. 24 × 64 = 1.536 Byte frei geworden.
+Im zweiten Build liegt _bss_end bei 0x3ffddd20, das Segment endet
+exklusiv bei 0x3ffde000. Somit verbleiben 736 Byte in diesem Segment.
+Das ist keine Messung des Laufzeit-Heaps.
+
+| Arduino CLI, min_spiffs | Programm | Frei pro Slot | Globale Variablen |
+|---|---:|---:|---:|
+| NodeMCU-32S | 1.328.835 | 637.245 | 89.388 |
+| ESP32-S2 ohne PSRAM | 1.306.956 | 659.124 | 114.844 |
+
+Die CLI meldet auf dem S2 212.836 Byte rechnerische RAM-Reserve.
+Zusätzliche statische Daten müssen trotzdem in das jeweilige Segment passen.

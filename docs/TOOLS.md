@@ -1,5 +1,56 @@
 # TOOLS – Analysewerkzeuge
 
+## 4s · Passiver USB-Monitor · 21.12.2026
+
+**Bestätigt** · tools/watch_radio.ps1 liest COM5 mit 115200 Baud.
+Lokale Zeit mit UTC-Offset und Gerätezeit in ms. Tagesdateien unter
+`captures/raw/radio-COM5-yyyyMMdd-timing.csv` ab 06:59:31 MEZ.
+Die erste Datei ohne -timing hat keine Kopfzeile. Spalten sind
+local_time, device_ms, event, metrics. Nur ausgewählte Ereignisse
+und Messwerte. Keine Rohzeilen. last_error kann nach einem früheren
+Abbruch bestehen bleiben. Für den Zeitpunkt player_disconnected und
+den Disconnect-Zähler vergleichen. PLAYING belegt keinen hörbaren Ton.
+
+status_gap markiert mehr als 5.500 ms zwischen zwei Gerätestatuszeilen.
+Auch eine verlorene Logzeile kann eine Lücke verursachen. slim_write_short
+meldet gesendete und erwartete Bytes. socket_closed verrät nicht,
+welche Seite getrennt hat. comet_command zählt Eingänge, misst keine
+Antwortzeit. http_idle_timeout kann auch einen ungenutzten Socket betreffen.
+
+**Ab 0.15.1** · loop_gap ab 100 ms zwischen Schleifenstarts,
+slim_handler ab 50 ms für die Frameverarbeitung. http_done misst
+vom ersten lokalen Lesen bis zur Übergabe an TCP. Kein Nachweis
+des Empfangs am Radio. slim_drain und stream_drain messen Rückstau,
+slim_rx_idle die Zeit seit dem letzten vollständigen Frame.
+progress zeigt die vom Player gemeldeten STMt-Werte (Spielzeit in ms
+und untere 32 Bit des Bytezählers). Beide können bei Wechseln
+zurückspringen. resume_attempt kennzeichnet einen Wiederanlaufversuch.
+
+Für den 24-Stunden-Versuch den PC wach und COM5 verbunden lassen.
+Die beiden Tagesdateien in zeitlicher Folge auswerten, zum Beispiel
+
+```powershell
+python tools/playback_report.py captures/raw/radio-COM5-20261230-timing.csv captures/raw/radio-COM5-20261231-timing.csv
+```
+
+**Auswertung** · longest_progress_seconds misst die längste beobachtete
+Folge steigender Player-Zeitwerte bei PLAYING. Ziel mindestens 86.400 s.
+Abstand zwischen zwei Fortschrittsmeldungen höchstens 15 s, zwischen
+zwei Statusmeldungen höchstens 8 s. USB-Ausfälle, Neustarts,
+Trennungen, Rücksprünge und Stopps unterbrechen die Folge.
+status_breaks zählt auffällige Abstände, keine nachgewiesenen Ausfälle.
+Ohne progress-Daten ist eine frühere Firmware damit nicht bewertbar.
+Bei Wechsel oder Reset kann timer_stops_or_resets steigen.
+Ein laufender Zähler belegt keinen hörbaren Ton. Ein unvollständiger
+oder abgebrochener Versuch ist keine 24-Stunden-Abnahme.
+
+Start im Projektordner mit `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/watch_radio.ps1 -Port COM5`.
+Beenden durch Anlegen einer leeren Datei
+`captures/raw/stop-radio-COM5-<PID>.flag`, PID aus dem letzten
+monitor_started-Eintrag. Erst nach monitor_stopped COM5 anderweitig
+verwenden. Bei Abmeldung oder Neustart neu starten. Kein Mitschnitt im
+Ruhezustand. Wiederöffnung nach USB-Ausfall und Tageswechsel **ungetestet**.
+
 **Stand:** 2026-12-09 · **Etappe:** 2a
 **Status:** implementiert und mit synthetischen Daten getestet.
 

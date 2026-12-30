@@ -1,159 +1,86 @@
 # Projektstatus – ESP32 Radio Server
 
-Stand 19.12.2026 · Etappe 4i · 0.12.0 · D-068
+GitHub-Ausgabe 4s · Firmware 0.15.1 · Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
 
-## Freie Sendersuche
+30.12.2026 · **Bestätigt** · S2 nach vollständiger Sicherung geflasht,
+Hash, Boot, USB und WLAN-Anmeldung geprüft. Webtest mit TCP-Timeout,
+RSSI bis −96 dBm. **Offen** · Empfang verbessern, Webtest wiederholen,
+danach Wiedergabe prüfen. Siehe TEST_REPORT §30.
 
-„Internetradio → Radio Browser → Sender suchen“ implementiert und
-zusammen mit 4h geflasht. *Bestätigt* durch einen vom PC nachgebildeten
-Menürequest am ESP32 mit Live-Suche und anschließender Wiederaufnahme
-des bisherigen Streams. 661.345 Byte Programmreserve. Siehe TEST_REPORT §24.
+30.12.2026 · **Bestätigt** · Ergänzung 4s, 0.15.1-stage04s auf NodeMCU-32S
+geflasht und Wiedergabe über USB wieder gestartet. Beide Builds mit
+Core 4.0.0 erfolgreich. S2 nur gebaut, 624 Byte statische DRAM-Reserve.
+**Offen** · Ursache der Ausfälle und automatische Wiederaufnahme am Gerät.
+USB-Dauermessung seit 08:54:10 MEZ, nach 24 Stunden auf Lücken und
+Trennungen prüfen (TEST_REPORT §29).
 
-## Favoriten am Radio
+21.12.2026 · **Bestätigt** · Nach manuellem Neustart des Radios erneuter
+Abbruch um 14:54:41 MEZ. Ursache weiter offen, TEST_REPORT §28.
 
-Kontextmenü für lokale und Online-Sender implementiert, Build und
-Hosttests bestanden. Als Nächstes am Gerät Texteingabe und Mehr-Taste
-prüfen sowie eine Favoritenänderung über einen Neustart testen.
-Die bisherige Liste wurde unverändert geladen.
+21.12.2026 · **Bestätigt** · Abbruch um 07:18:10 MEZ. RX stand schon
+vor CometD-Trennung und Schreibfehler. Auslöser offen, TEST_REPORT §28.
 
-## Flash-Aufteilung
+21.12.2026 · **Bestätigt** · Erweiterte USB-Diagnose ab 06:59:31.
+Zwölf Abrufe erfolgreich bei PLAYING. Keine direkte Messung der
+CometD-Latenz. Details TEST_REPORT §28, neue Datei mit -timing.csv.
 
-*Bestätigt* · 4 MiB, min_spiffs, 665.993 Byte frei pro App-Slot nach
-Arduino-Build. ESP32 geflasht, Tabelle zurückgelesen, WLAN und Listen
-geprüft, kurze AUTO- und Proxy-Wiedergabe (TEST_REPORT §22).
-4g auf Wunsch vorgezogen. Zurückgestellt bleibt 4f
-mit Tastentest und Anzeigeprüfung. Kein laufender Dauertest.
+21.12.2026 · **Bestätigt** · Passiver Monitor tools/watch_radio.ps1
+auf COM5 gestartet. Tagesprotokolle lokal unter captures/raw, Anleitung
+in docs/TOOLS.md. Kein automatischer Neustart nach Windows-Neustart.
 
-## Stationstasten 1–6
+21.12.2026 · **Bestätigt** · 4s am NodeMCU-32S mit Wiedergabe,
+Kopplung, Rotation und Widerruf geprüft. Testzugang entfernt.
+Zusatzauftrag S2, beide Arduino-Builds und Hostprofile bestanden.
+S2-Gerätetest noch blockiert, siehe TEST_REPORT §28. Anleitung
+für die beiden Ziele in firmware/README.md. Kein erneuter Flash auf COM5.
 
-Lange drücken zum Speichern, kurz drücken zum Abspielen. Die Belegung
-erfolgt am Radio und wird separat von der Favoritenliste auf dem ESP32
-gespeichert. Build, Hosttests, Flash und Wiederverbindung bestätigt.
-Als Nächstes Speichern und Abruf am Radio prüfen, auch nach Neustart.
-Die physische Bedienprobe ist offen (TEST_REPORT §21).
+20.12.2026 · **Bestätigt** · Auf dem neuen PC ist der ESP32 an COM5
+erreichbar. Der 4r-Paralleltest mit Wiedergabe ist bestanden. Später
+verlor 4r den Player vor dem Flash (TEST_REPORT §27). 4s ist implementiert,
+gebaut und als 0.15.0-stage04s geflasht. 33 Python-Tests und 1.879
+C++-Prüfungen bestanden. Sender und Favoriten erhalten. Siehe D-072 und §28.
+Die Weboberfläche bleibt eine Demo. Reale Bedienelemente folgen in 4t.
 
-## WLAN über die Konsole
+19.12.2026 · Letzte Etappe 4r, lokale Vorschau.
+Firmware 0.14.0-stage04r. Öffentlich zuletzt 4i
+(50e78a9). Getrennte Historien, kein Push. 4k–4p lokal nicht als eigene
+Etappen dokumentiert. [Übergabe bis 4j](docs/PROJECT_STATUS_4j.md).
 
-[NET:WIFI](docs/SCPI_COMMANDS.md#wlan) setzt ein Profil. *Bestätigt*
-mit dem bisherigen Netz über zwei ESP32-Neustarts (TEST_REPORT §20).
-Für den Betrieb ohne PC reicht eine geeignete USB-Stromversorgung.
-ESP32 und Radio benötigen ein gemeinsames erreichbares Netzwerk mit
-Internetzugang, das unabhängig vom PC bereitsteht. Direkter Test mit
-Netzteil offen. Die Web-UI ist aus.
+## Ergebnisse 4r
 
-Anzeigefix für alte Sendernamen enthalten. Statusübertragung am
-ESP32 bestätigt (TEST_REPORT §19 und §20).
+Gemeinsame Quellen in [web/src](web/src), Build und Testanleitung in
+[web/README](web/README.md). Nur synthetische Daten, keine Steuerung.
+33 Python-Tests und 1.751 C++-Prüfungen bestanden, Chrome bei 360 und
+1.280 px geprüft. Arduino CLI erfolgreich, 6.862 Byte Gzip, +16 Byte
+statisches RAM. D-071 und [TEST_REPORT §27](docs/TEST_REPORT.md).
 
-## 50 Sender pro Liste
+ESP32 am 19.12. mit 4r geflasht, Profil und Listen erhalten. Keine IP
+unter 4r und beim Vergleich mit 4j am 19.12. Nachprüfung am 20.12. siehe oben.
 
-Unter **Internetradio → Radio Browser** bis zu 50 Treffer pro Seite.
-Für weitere API-Abrufe zuerst pausieren. Die Liste wird blockweise
-geladen und dann angezeigt. Serielle Befehle arbeiten wie bisher
-mit Zehnerblöcken. WLAN-Konfiguration und Favoriten bleiben unverändert.
+## Rückblick 4q
 
-*Bestätigt* · Kompiliert und geflasht, 1.446 C++-Prüfungen und 25
-Python-Tests bestanden. Der ESP32 hat über simulierte CometD-Anfragen
-50 Treffer über fi1 geladen und Treffer 43 abgespielt (TEST_REPORT §18).
-Der Nutzer bestätigte die Anzeige aller 50 Treffer am Radio.
-Offen bleibt der kontrollierte Ausfalltest aus 4b.
+- [ROADMAP](ROADMAP.md) enthält 4q–4z. [WEB_UI](docs/WEB_UI.md) beschreibt
+  Bestand, Speicher und gemeinsamen Build. [WEB_API](docs/WEB_API.md) und
+  [WEB_INSTALLER](docs/WEB_INSTALLER.md) sind Entwürfe. Keine Webfunktion
+  aktiviert. Keine Actions oder Pages eingerichtet.
+- Neue Struktur unter web/ mit [Vertrag](web/contract.json), Tests in
+  tests/test_web_contract.py. Entscheidungen D-070, Messungen in
+  [TEST_REPORT §26](docs/TEST_REPORT.md), Quellen in docs/RESEARCH.md.
+  STATUS.md und CHANGELOG.md aktualisiert.
+- 30 Python-Tests und 1.698 C++-Prüfungen bestanden. Arduino CLI
+  NodeMCU-32S, min_spiffs, 1.309.991 Byte Programm, 656.089 frei,
+  89.076 Byte globale Variablen. Keine Firmwareänderung in 4q.
 
-## Langzeittest 0.6.2
+## Nächster Schritt nach 4s
 
-*Bestätigt* · Kompiliert und geflasht. 1.365 C++-Prüfungen und 25
-Python-Tests bestanden. 103 Radio und 1HITS jeweils eine Stunde
-mit TX-Zuwachs in allen Zehnsekundenintervallen. Acht erfolgreiche
-Radio-Browser-Abrufe über de1. Siehe TEST_REPORT §17.
+Sicherung und S2-Flash erledigt. Gerätetest siehe §30. 4t folgt separat.
 
-Die neue Überwachung erkennt anhaltend fehlenden Audiofortschritt
-nach 20 s sowie dauerhafte Socketfehler unmittelbar. Bis zu fünf
-Wiederanläufe pro manuellem Start. *Offen* ist ein kontrollierter
-Hardwaretest der Wiederaufnahme. Beide Läufe blieben störungsfrei
-im Rahmen der Messauflösung.
+Offen bleiben Anzeige, Tasten, Speichern von Favoriten, Suche am Gerät,
+HTTPS unter Last, Ausfälle, WLAN-Rückfall, parallele Browser und
+Stackreserve. 4f zurückgestellt. Kein laufender Dauertest.
+tools/monitor_playback.ps1 ist unversionierte Vorarbeit und bleibt lokal.
 
-## Langzeittest 0.6.1 · 18.12.2026
-
-*Bestätigt* auf Hardware, siehe TEST_REPORT §16. Sechs Seitenabrufe
-über de1 nach mehr als acht Stunden Betriebszeit erfolgreich. Der
-HTTPS-Proxy blieb bei 103 Radio in beiden Läufen stehen, obwohl PLAYING
-angezeigt wurde. Keine automatische Erholung bis zum manuellen Stopp.
-Die begrenzte Wiederherstellung kam mit 0.6.2 hinzu.
-
-## Wartung 0.6.1
-
-*Bestätigt* · PSA −141 auf 0.6.0 reproduziert. 0.6.1 kompiliert und
-geflasht, 20.832 Byte weniger statischer RAM. 1.345 C++-Prüfungen,
-25 Python-Tests und neun API-Abrufe vom ESP32 erfolgreich, auch nach
-HTTPS-Wiedergabe. Details in TEST_REPORT §15.
-
-
-## Radio Browser im Menü und Ausgangsstand 0.6.0
-
-Unter **Internetradio → Radio Browser** eine Liste und einen Sender wählen.
-Für freie Suchbegriffe seriell suchen und am Radio **Letzte Suche** öffnen.
-Alternativ fordert `RADIO:PLAY 1` die Wiedergabe von Treffer 1 an.
-Keine automatische Speicherung. [Bedienung](docs/SCPI_COMMANDS.md#radio-browser)
-und [Teststand](docs/TEST_REPORT.md#14-radio-browser-4b).
-
-*Bestätigt* auf dem geflashten ESP32 sind Menüabruf und MP3-Wiedergabe
-per HTTPS-Proxy. Bei beiden seriellen Starts von Groove Salad 2 brach
-die Player-Verbindung ab. Ursache offen. Die Programmpartition ist zu 98 % belegt.
-
-4b kompiliert mit Arduino CLI, 1.289.359 Byte Programm (21.361 Byte frei),
-103.404 Byte globale Variablen. 1.340 C++-Prüfungen und 25 Python-Tests
-bestanden. Das Flashen an COM4 wurde per Hash und Versionsabfrage geprüft.
-
-## Übernahme
-
-*Bestätigt*: Bei Übernahme war `main` auf `f938197` sauber, ohne Remote.
-Die vorhandene Implementierung liegt in `firmware/`. `server/` ist historisch.
-`tools/` und `tests/` betreffen die lokale Analyse. Die Hardwarebelege
-stammen aus den früheren LMS-Mitschnitten und ESP32-Läufen
-([Protokoll](docs/PROTOCOL.md), [Testbericht](docs/TEST_REPORT.md)).
-Das Radio bleibt auf der originalen Firmware 7.7.3 r16676.
-
-Die frühere Firmware 3d steuert HTTP-Streams direkt und leitet HTTPS
-über einen Einzel-Proxy weiter. Menü, Favoriten, Senderdatenbank und
-SCPI bleiben erhalten. Die Web-UI ist wegen Speicherknappheit aus
-(`kWebUiEnabled=false`, GET / liefert 404). Aus 3d sind HTTPS-AAC und
-die gezielte WLAN-Unterbrechung am Radio noch offen. Einzelheiten
-zum bisherigen Hardwarestand stehen in [STATUS.md](STATUS.md).
-
-## Was 4a leistet
-
-Die [neuen Befehle](docs/SCPI_COMMANDS.md#radio-browser) suchen auf
-Anfrage in Radio Browser. Im Leerlauf mit `RADIO:SEARCH? "MDR"`
-beginnen, mit `RADIO:INFO? 1` Details lesen. Ergebnisse bleiben
-flüchtig und getrennt von StationStore. Das Menü kam mit 4b hinzu.
-
-In `firmware/include/Config.h` legt `kRadioBrowser` vier Werte fest.
-Standard sind 10 Treffer (1–10), Offset 0, 4.500 ms für den
-Verbindungsaufbau und 6.000 ms für das Lesen je Server. Der TLS-Handshake
-rundet auf volle Sekunden auf. DNS, Zeitsynchronisation und ein zweiter
-Versuch kommen gegebenenfalls hinzu. Keine garantierte Gesamtzeit.
-Die Hostnamen fi1 und de1 werden per DNS aufgelöst. Start zufällig,
-bei Fehler Wechsel zum jeweils anderen Server. Siehe D-055 und D-056.
-
-## Historischer Prüfstand 4a
-
-- **Kompiliert, bestätigt:** NodeMCU-32S ohne PSRAM, Arduino CLI Exit 0.
-  Flash 1.281.923 von 1.310.720 B (97 %), 28.797 B Reserve.
-  Globale Variablen 103.372 B (31 %), siehe [Speicherbericht](docs/MEMORY_USAGE.md).
-- **Software, bestätigt:** 1.325 C++-Prüfungen ohne Fehler, 25/25
-  Python-Tests. Acht öffentliche HTTPS-Abfragen am PC und acht
-  erfolgreiche HTTP-Replays durch den C++-Parser, je zehn Treffer.
-- **Gerät, bestätigt:** ESP32 geflasht und Hash geprüft. Nach PSA −141
-  in Vorläufen gelangen mit D-057/D-058 alle zehn Befehle, HTTP-MP3,
-  zwei HTTPS-Starts und ein Redirect auf HTTPS. SlimProto-Trennungen
-  im finalen Kurztest 0, Heap-Minimum 57.540 B. Bei laufender Wiedergabe
-  sind neue Suchen gesperrt. INFO funktioniert aus dem Cache.
-- **Offen:** Langzeitbetrieb, Hörbestätigung, Stack-Minimum und Ausweichserver
-  auf echter Hardware. Die synchrone Suche kann Keepalives verzögern.
-
-## Reproduktion und nächster Schritt
-
-Vorhandene Werkzeuge unter Windows sind Python 3.13, g++ aus der lokalen
-Lyrion-Installation und Arduino CLI mit ESP32-Core 4.0.0. Keine neue
-Abhängigkeit. Aus dem Projektverzeichnis in PowerShell ausführen:
+## Reproduktion in PowerShell
 
 ```powershell
 python tests/run_tests.py
@@ -161,11 +88,5 @@ python tests/run_tests.py
 & ./firmware/tools/compile_arduino_cli.ps1
 ```
 
-Der letzte Befehl erzeugt nur einen Build. Das Skript nutzt die lokale,
-ignorierte `firmware/include/Secrets.h`, ersatzweise die Vorlage.
-Die API-Tests sind in [TEST_REPORT §13](docs/TEST_REPORT.md) beschrieben.
-
-**Nächster Schritt** · Wiederanlauf bei kontrolliertem Streamausfall am Gerät prüfen.
-
-**GitHub-Ausgabe** · 19.12.2026 · Bereinigter Stand 4i ohne lokale
-Git-Historie, ohne Lizenz, alle Rechte vorbehalten (D-006).
+Der letzte Befehl erzeugt einen lokalen Build ohne Upload. Vorhandene
+Secrets.h und lokale Binärdateien dürfen nicht veröffentlicht werden.

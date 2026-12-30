@@ -19,6 +19,8 @@ venv/
 htmlcov/
 
 # --- Arduino / ESP32 ---
+/firmware/generated/WebAssets.h
+/firmware/generated/WebAssets.cpp
 .pio/
 .pioenvs/
 .piolibdeps/

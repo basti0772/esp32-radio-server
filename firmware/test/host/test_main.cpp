@@ -24,6 +24,7 @@
 #include "StreamResolver.h"
 #include "StreamUrl.h"
 #include "WebPage.h"
+#include "WebResponse.h"
 
 static int g_checks = 0;
 static int g_failures = 0;
@@ -1705,6 +1706,11 @@ void testStationStore() {
     saved.setLastStatus(savedId, "PLAYING");
     CHECK(!saved.dirty());
     CHECK_STREQ(saved.findById(savedId)->lastStatus, "PLAYING");
+    const auto persisted=saved.serialize();
+    saved.setLastStatus(savedId,std::string(120,'x').c_str());
+    CHECK(std::strlen(saved.findById(savedId)->lastStatus)==stationstore::kMaxLastStatus-1);
+    CHECK(saved.serialize()==persisted);
+    CHECK(!saved.dirty());
     const std::string text = saved.serialize();
     CHECK(text.size() < 8192);
     CHECK(text.find("ESP32RADIO-STATIONS v2") == 0);
@@ -2399,6 +2405,35 @@ void testRadioBrowserMenu() {
     CHECK(b.offset()==0 && io.hosts.size()==7);
 }
 
+void testStationDisplay() {
+    CHECK(display::details("Köln","Köln","",false,'m',0)=="MP3");
+    CHECK(display::details("Song","Radio","FR · jazz",true,'a',320)==
+          "Favorit · Radio · FR · jazz · AAC · 320 kbit/s");
+    CHECK(display::details("Test","Test","",false,0,0).empty());
+    CHECK(display::usableIcon("https://images.example.org/icon.png"));
+    for (auto url:{"http://127.0.0.1/x","http://router.local/x","http://10.0.0.2/x",
+                   "https://user:pass@example.org/x","https://example.org/i?key=x",
+                   "file:///logo.png","no-url",""}) CHECK(!display::usableIcon(url));
+    const auto json=cometd::buildPlayerStatusData(true,17,true,"Lied",true,"Radio",
+        true,"23",false,"DE · MP3",false,"Björk","https://images.example.org/icon.png");
+    CHECK(json.find("\"artist\":\"Björk\"")!=std::string::npos);
+    CHECK(json.find("\"album\":\"DE · MP3\"")!=std::string::npos);
+    CHECK(json.find("\"icon\":\"https://images.example.org/icon.png\"")!=std::string::npos);
+    BrowserFixture io;
+    rb::RadioBrowserClient b(io);
+    io.body(R"([{"name":"Köln","url":"https://radio.test/live","codec":"MP3","countrycode":"DE","tags":"pop,rock","bitrate":320,"favicon":"https://images.example.org/icon.png"},{"name":"Other","url":"http://radio.test/2","codec":"AAC","bitrate":99999999999,"tags":null}])");
+    CHECK(rb::browse(b,"rb.de",0,10,false).find("Köln")!=std::string::npos);
+    CHECK(b.at(1) && !b.at(1)->bitrate && !b.at(1)->genre[0]);
+    stationstore::StationStore store, restored;
+    auto n=store.count();
+    CHECK(favorites::handle(store,&b,"rb-1-1","add",[](){return true;}).find("gespeichert")!=std::string::npos);
+    const auto text=store.serialize();
+    CHECK(restored.deserialize(text.data(),text.size()));
+    const auto* entry=restored.at(n);
+    CHECK(entry && entry->directoryRate==320 && entry->directoryInfo=="DE · pop");
+    CHECK(entry && entry->logoUrl=="https://images.example.org/icon.png");
+}
+
 void testRadioBrowserFifty() {
     BrowserFixture io;
     rb::RadioBrowserClient b(io);
@@ -2407,7 +2442,7 @@ void testRadioBrowserFifty() {
         for(unsigned i=0;i<n;++i) {
             std::string pos=std::to_string(start+i);
             if(i) json+=",";
-            json+=R"({"name":"Köln )"+pos+R"(","url":"https://radio.test/)"+pos+R"(","codec":"MP3"})";
+            json+=R"({"name":"Köln )"+pos+R"(","url":"https://radio.test/)"+pos+R"(","codec":"MP3","bitrate":128,"countrycode":"DE","tags":"jazz","favicon":"https://img.example.org/r.png"})";
         }
         io.body(json+"]");
     };
@@ -2425,6 +2460,8 @@ void testRadioBrowserFifty() {
     for(unsigned i=1;i<=50;++i) {
         const auto* s=rb::byId(b,"rb-1-"+std::to_string(i));
         CHECK(s && s->url==std::string("https://radio.test/")+std::to_string(i));
+        CHECK(s && s->bitrate==128 && display::directoryInfo(*s)=="DE · jazz" &&
+              std::string(s->icon)=="https://img.example.org/r.png");
     }
     CHECK(!rb::byId(b,"rb-1-51"));
     presets::Slot saved{};
@@ -2601,12 +2638,248 @@ void testRadioPresets() {
     CHECK(!slot.restore(row));
 }
 
+void testWebResponse() {
+    char buf[4096];
+    const std::string req="GET / HTTP/1.1\r\naccept-encoding: br, GZIP;q=0.5\r\n";
+    web::Response r;
+    CHECK(web::count==5);
+    CHECK(!r.begin("/api/scpi",req,buf,sizeof(buf)));
+    CHECK(!r.begin("/../Secrets.h",req,buf,sizeof(buf)));
+    CHECK(!r.begin("/",req,buf,32));
+    CHECK(r.begin("/","GET / HTTP/1.1\r\nAccept-Encoding: *, gzip;q=0.00\r\n\r\n",buf,sizeof(buf)));
+    CHECK(r.length==0 && std::strstr(buf,"406 Not Acceptable"));
+    CHECK(r.begin("/",req+"\r\n",buf,sizeof(buf)) && r.length>0);
+    CHECK(std::strstr(buf,"Content-Type: text/html; charset=utf-8"));
+    for (size_t i=0;i<web::count;++i) {
+        const auto& a=web::assets[i];
+        CHECK(r.begin(a.path,req+"\r\n",buf,sizeof(buf)));
+        CHECK(std::strstr(buf,"Content-Encoding: gzip\r\n"));
+        CHECK(std::strstr(buf,"Cache-Control: no-cache\r\n"));
+        CHECK(std::strstr(buf,a.etag) && std::strstr(buf,a.mime));
+        CHECK(std::strstr(buf,("Content-Length: "+std::to_string(a.size)+"\r\n").c_str()));
+        std::string wire;
+        bool bounded=true;
+        const uint8_t* p;
+        while (size_t n=r.next(buf,p)) {
+            if (n>512) {bounded=false; break;}
+            if (n>37) n=37;
+            wire.append(reinterpret_cast<const char*>(p),n);
+            r.offset+=n;
+        }
+        CHECK(bounded && wire.substr(0,r.head)==buf);
+        CHECK(wire.substr(r.head)==std::string(reinterpret_cast<const char*>(a.bytes),a.size));
+        CHECK(r.begin(a.path,req+"If-None-Match: "+a.etag+"\r\n\r\n",buf,sizeof(buf)));
+        CHECK(!r.length && std::strstr(buf,"304 Not Modified"));
+    }
+}
+
+#include "WebPolicy.h"
+static void testWebPolicy() {
+    using namespace api;
+    string id;
+    for(auto line:{"PLAY:START","PLAY:STOP","PLAY:VOL?","PLAY:STAT?","PLAY:CONN?","NET:IP?",
+                   "PLAY:VOL 0","PLAY:VOL 100","STAT:SEL A-1","STAT:FAV:ADD a","STAT:FAV:DEL b"})
+        CHECK(command(line,id)==200);
+    CHECK(id=="b");
+    for(auto line:{"","*RST","NET:WIFI","WEB:PAIR","RADIO:PLAY 1","PLAY:URL http://x",
+                   "PLAY:VOL 101","PLAY:VOL -1","PLAY:VOL 1 2","PLAY:STOP;*RST","play:stop",
+                   "PLAY:START\n","STAT:SEL a/b","STAT:SEL ","PLAY:VOL  2","PLAY:MODE AUTO"})
+        CHECK(command(line,id)!=200);
+    CHECK(command(string("PLAY:STOP\0",10),id)==400);
+    CHECK(command(string(256,'a'),id)==413);
+    CHECK(command("STAT:SEL "+string(31,'a'),id)==200);
+    CHECK(command("STAT:SEL "+string(32,'a'),id)==422);
+    const string host="192.0.2.1:9000";
+    auto parse=[&](string extra,string body=""){
+        string h="POST /api/scpi HTTP/1.1\r\nHost: "+host+"\r\n"+extra+"\r\n";
+        return Headers{}.parse(h+body,h.size());
+    };
+    CHECK(parse("Content-Length: 1\r\n","a")==200);
+    CHECK(parse("Content-Length: 1\r\n","ab")==400);
+    CHECK(parse("Content-Length: 1\r\nContent-Length: 1\r\n","a")==400);
+    CHECK(parse("Content-Length: 1x\r\n","a")==400);
+    CHECK(parse("Content-Length: 4096\r\n")==413);
+    CHECK(parse("Transfer-Encoding: chunked\r\n")==400);
+    CHECK(parse("Expect: 100-continue\r\n")==400);
+    const string bad="GET /api/status more HTTP/1.1\r\n\r\n";
+    CHECK(Headers{}.parse(bad,bad.size())==400);
+    CHECK(parse("HOST: x\r\n")==400);
+    CHECK(parse("Origin: a\r\norigin: b\r\n")==400);
+    CHECK(parse("Authorization: a\r\nAuthorization: b\r\n")==400);
+    CHECK(parse(" Origin: null\r\n")==400);
+    CHECK(parse("","GET / HTTP/1.1\r\n\r\n")==400);
+    Headers h;
+    bool cors=false;
+    auto check=[&](string m,string p,bool pages=false){return h.check(m,p,host,pages,cors);};
+    CHECK(check("GET","/api/status")==403);
+    h.host=host;
+    CHECK(check("GET","/api/status")==200);
+    CHECK(check("GET","/api/scpi")==405);
+    CHECK(check("GET","/api/status?vol=1")==404);
+    CHECK(check("POST","/api/scpi")==403);
+    h.origin="null";
+    CHECK(check("GET","/api/status")==403);
+    h.origin="http://"+host;
+    CHECK(check("POST","/api/scpi")==400);
+    h.length=255;
+    h.hasLength=true;
+    CHECK(check("POST","/api/scpi")==415);
+    h.type="text/plain; charset=UTF-8";
+    CHECK(check("POST","/api/scpi")==200);
+    h.length=256;
+    CHECK(check("POST","/api/scpi")==413);
+    h.length=0;
+    h.origin="https://basti0772.github.io";
+    h.method="POST";
+    h.fields="Authorization, content-type";
+    CHECK(check("OPTIONS","/api/scpi")==403);
+    CHECK(check("OPTIONS","/api/scpi",true)==204 && cors);
+    int actions=0, verifications=0;
+    auto authorizeTest=[&](string verb) {
+        return api::authorize(h,verb,"/api/scpi",host,true,cors,
+            [&](const string& a){ ++verifications; return a=="test-only"; },
+            [&](){ ++actions; return 200; });
+    };
+    CHECK(authorizeTest("OPTIONS")==204);
+    CHECK(authorizeTest("GET")==405);
+    CHECK(verifications==0 && actions==0);
+    h.length=9;
+    CHECK(authorizeTest("POST")==401);
+    h.auth="wrong";
+    CHECK(authorizeTest("POST")==401);
+    CHECK(actions==0);
+    h.auth="test-only";
+    CHECK(authorizeTest("POST")==200 && actions==1);
+    h.length=0;
+    for(auto cmd:{"playlist","mixer","radios","play","pause","power","button"}) {
+        CHECK(!allowSlim(cmd,false,true));
+        CHECK(!allowSlim(cmd,true,false));
+        CHECK(allowSlim(cmd,true,true));
+    }
+    CHECK(allowSlim("serverstatus",false,true));
+    CHECK(!allowSlim("serverstatus",true,false));
+    CHECK(check("OPTIONS","/api/status",true)==403);
+    h.fields+=", cookie";
+    CHECK(check("OPTIONS","/api/scpi",true)==403);
+    h.origin+=".invalid";
+    CHECK(check("GET","/api/status",true)==403);
+    Limits l;
+    for(int i=0;i<4;i++) CHECK(l.take(1,0,true));
+    CHECK(!l.take(1,0,true));
+    CHECK(!l.take(1,999,false));
+    CHECK(l.take(1,1000,true));
+    for(int i=0;i<5;i++) CHECK(l.take(2,1000,false));
+    CHECK(!l.take(2,1000,false));
+    Limits many;
+    for(unsigned i=1;i<=6;++i) CHECK(many.take(i,0,false));
+    CHECK(!many.take(7,0,false));
+    CHECK(many.take(7,60000,false));
+    Limits burst;
+    for(unsigned i=0;i<15;++i) CHECK(burst.take(i%3+1,0,false));
+    CHECK(!burst.take(4,0,false));
+    CHECK(burst.take(4,334,false));
+}
+
+#include "RadioTransport.h"
+static void testRadioTransport() {
+    CHECK(!radioio::rxExpired(30999,1000));
+    CHECK(radioio::rxExpired(31000,1000));
+    CHECK(!radioio::rxExpired(29997,UINT32_MAX-1));
+    CHECK(radioio::rxExpired(29998,UINT32_MAX-1));
+    radioio::Outbox<16> q;
+    std::string wire;
+    unsigned calls=0;
+    int quota=2;
+    auto send=[&](const uint8_t* p,size_t n) {
+        ++calls;
+        if(quota<0) return -1;
+        if(n>size_t(quota)) n=quota;
+        wire.append(reinterpret_cast<const char*>(p),n);
+        return int(n);
+    };
+    auto push=[&](const char* s,uint32_t now){
+        return q.write(reinterpret_cast<const uint8_t*>(s),std::strlen(s),now,send);
+    };
+    CHECK(push("ABCDEF",1));
+    CHECK(q.pending()==4 && wire=="AB");
+    CHECK(push("GHI",2) && calls==1);
+    quota=0;
+    CHECK(q.poll(5,send) && calls==2 && q.pending()==7);
+    quota=3;
+    CHECK(q.poll(6,send) && q.pending()==4);
+    CHECK(push("JK",7));
+    CHECK(q.poll(8,send) && q.poll(9,send));
+    CHECK(!q.pending() && wire=="ABCDEFGHIJK");
+    quota=0;
+    CHECK(push("1234567890123456",20));
+    CHECK(!push("X",20) && q.failed());
+    CHECK(!q.poll(21,send));
+    q.reset();
+    CHECK(push("a",UINT32_MAX-50));
+    CHECK(q.poll(2948,send));
+    CHECK(!q.poll(2949,send) && q.failed());
+    q.reset();
+    quota=-1;
+    CHECK(!push("a",42));
+    q.reset();
+    quota=20;
+    CHECK(push("Z",50) && !q.pending() && wire=="ABCDEFGHIJKZ");
+    // Replay a slow reader across several keepalives and chunk boundaries.
+    radioio::Outbox<8192> stream;
+    std::string chunks="3\r\n[a]\r\n4\r\n[bb]\r\n";
+    wire.clear();
+    quota=0;
+    for(unsigned char c:chunks)
+        CHECK(stream.write(&c,1,1,send));
+    quota=1;
+    for(size_t i=0;i<chunks.size();++i) CHECK(stream.poll(2+i,send));
+    CHECK(wire==chunks && !stream.pending());
+    quota=0;
+    calls=0;
+    CHECK(push("blocked",0));
+    for(uint32_t t=5;t<3000;t+=5) CHECK(q.poll(t,send));
+    CHECK(calls==600 && !q.poll(3000,send) && calls==600);
+    q.reset();
+    CHECK(push("again",0));
+    quota=-1;
+    CHECK(!q.poll(1,send) && q.failed());
+    q.reset();
+    CHECK(!q.pending());
+
+    radioio::Resume resume;
+    const uint8_t player[]={2,0,0,0,0,1}, other[]={2,0,0,0,0,2}, empty[6]={};
+    resume.lost(0,player,true,true);
+    CHECK(!resume.due(500,player,false));
+    CHECK(!resume.due(1000,player,true));
+    CHECK(!resume.due(2999,player,true));
+    CHECK(resume.due(3000,player,true));
+    CHECK(!resume.due(5000,player,true));
+    resume.lost(0,player,true,true);
+    CHECK(!resume.due(100,other,true) && !resume.due(3000,other,true));
+    resume.lost(0,player,true,true);
+    CHECK(!resume.due(119000,player,true) && !resume.due(121000,player,true));
+    resume.lost(0,player,true,false);
+    CHECK(!resume.due(10,player,true) && !resume.due(2010,player,true));
+    resume.lost(0,player,false,true);
+    CHECK(!resume.due(10,player,true) && !resume.due(2010,player,true));
+    resume.lost(0,empty,true,true);
+    CHECK(!resume.due(10,empty,true) && !resume.due(2010,empty,true));
+    resume.lost(0,player,true,true);
+    CHECK(!resume.due(10,player,true));
+    resume.cancel();
+    CHECK(!resume.due(2100,player,true));
+}
+
 int main(int argc, char** argv) {
+    testRadioTransport();
+    testWebPolicy();
+    testWebResponse();
     if (argc==3 && !std::strcmp(argv[1],"--radio-response")) return replayBrowser(argv[2]);
     testRadioBrowserMenu();
     testRadioNameSearch();
     testFavoriteMenu();
     testRadioBrowserFifty();
+    testStationDisplay();
     testRadioPresets();
     testStreamProgress();
     testWifiConsole();

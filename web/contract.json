@@ -1,0 +1,119 @@
+{
+  "stage": "4s",
+  "state": "status-and-scpi",
+  "port": 9000,
+  "targets": {
+    "local": {
+      "sources": [
+        "src"
+      ],
+      "apiBase": "/api"
+    },
+    "pages": {
+      "sources": [
+        "src",
+        "github"
+      ],
+      "origin": "https://basti0772.github.io",
+      "basePath": "/esp32-radio-server/"
+    }
+  },
+  "budget": {
+    "gzipBytes": 25600,
+    "additionalStaticBytes": 2048
+  },
+  "limits": {
+    "requestBytes": 4096,
+    "commandBytes": 255,
+    "pageSize": 10,
+    "historyEntries": 10,
+    "clientInFlight": 1,
+    "requestsPerMinute": 60,
+    "burst": 5,
+    "volumePerSecond": 4
+  },
+  "pollMs": {
+    "status": 3000,
+    "info": 15000,
+    "timeout": 5000,
+    "backoffMax": 30000
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/status",
+      "stage": "4s",
+      "auth": "bearer"
+    },
+    {
+      "method": "POST",
+      "path": "/api/scpi",
+      "stage": "4s",
+      "auth": "bearer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/info",
+      "stage": "4t",
+      "auth": "bearer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/stations",
+      "stage": "4u",
+      "auth": "bearer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/favorites",
+      "stage": "4u",
+      "auth": "bearer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history",
+      "stage": "4u",
+      "auth": "bearer"
+    },
+    {
+      "method": "POST",
+      "path": "/api/radiobrowser",
+      "stage": "4u",
+      "auth": "bearer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/radiobrowser",
+      "stage": "4u",
+      "auth": "bearer"
+    }
+  ],
+  "commands": {
+    "PLAY:START": "none",
+    "PLAY:STOP": "none",
+    "PLAY:VOL": "volume",
+    "PLAY:VOL?": "none",
+    "PLAY:STAT?": "none",
+    "PLAY:CONN?": "none",
+    "NET:IP?": "none",
+    "STAT:SEL": "stationId",
+    "STAT:FAV:ADD": "stationId",
+    "STAT:FAV:DEL": "stationId"
+  },
+  "statusFields": [
+    "connected",
+    "state",
+    "station",
+    "artist",
+    "title",
+    "album",
+    "logo",
+    "volume",
+    "codec",
+    "bitrate",
+    "rssi",
+    "freeHeap",
+    "uptime",
+    "favorite"
+  ]
+}

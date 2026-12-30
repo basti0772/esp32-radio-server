@@ -10,21 +10,25 @@
 namespace config {
 
 // Anzeige-/Discovery-Name des Servers (Wunsch aus Etappe 3a).
+#if defined(CONFIG_IDF_TARGET_ESP32S2)
+constexpr const char* kServerName = "ESP32-S2 Radio Server";
+constexpr const char* kHostname = "esp-radio-server-s2";
+#else
 constexpr const char* kServerName = "ESP32 Radio Server";
+constexpr const char* kHostname = "esp-radio-server";
+#endif
 
 // Servernamen-/Versionskompatibilitaet zum Squeezebox Radio 7.7.3:
 // LMS meldet dafuer eine Fake-Version (*bestaetigt*, docs/PROTOCOL.md §12).
 constexpr const char* kRadioCompatibleVersion = "7.999.999";
 
 // Eigene Firmwareversion des ESP32-Servers (nur fuer Log/HTTP-Info).
-constexpr const char* kFirmwareVersion = "0.12.0-stage04i";
+constexpr const char* kFirmwareVersion = "0.15.1-stage04s";
 // Treffer je Seite, Startoffset, Verbindungs- und Lesezeit in ms.
 constexpr rb::Options kRadioBrowser{10, 0, 4500, 6000};
-// 4a: Web-Bedienseite aus, CometD und JSON-RPC bleiben aktiv.
-constexpr bool kWebUiEnabled = false;
 
 // --- Zentrale Sender-Konfiguration (Etappe 3b, EINZIGE Stelle) ---
-// Die Laufzeit-Aenderung erfolgt ueber Web-UI (GET /) oder SCPI (PLAY:URL);
+// Die Laufzeit-Aenderung erfolgt ueber SCPI (PLAY:URL);
 // diese Konstanten sind nur der Startwert nach jedem Boot.
 // Default-Sender: SomaFM Groove Salad HTTP-MP3, 128 kbit/s (in Versuch 5
 // als Direktstream mit LMS nachgewiesen, docs/TESTED_RADIO_STATIONS.md).

@@ -13,6 +13,7 @@
 #include "PlaybackController.h"
 #include "RadioBrowserMenu.h"
 #include "PlayerSession.h"
+#include "RadioTransport.h"
 #include "StationStore.h"
 #include "SlimProtoParser.h"
 #include "StreamProxy.h"
@@ -40,6 +41,8 @@ class SlimProtoServer {
         return hasClient_ && session_.initialized() && remoteIp_ == ip;
     }
     bool browserStation() const { return browserStation_; }
+    const std::string& directoryInfo() const { return directoryInfo_; }
+    uint16_t directoryRate() const { return directoryRate_; }
     bool playBrowserStation(const rb::Station& row);
     // Sender konfigurieren (nullptr = Wert behalten, format 0 = ableiten).
     // false = URL ungueltig ( playback_.lastError gesetzt).
@@ -98,9 +101,14 @@ class SlimProtoServer {
     uint16_t remotePort_ = 0;
     uint32_t lastKeepaliveMs_ = 0;
     bool keepaliveActive_ = false;
+    radioio::Outbox<2048> output_;
+    radioio::Resume resume_;
+    uint32_t lastRx_=0;
 
     PlaybackController playback_;
     bool browserStation_ = false;
+    std::string directoryInfo_;
+    uint16_t directoryRate_ = 0;
     stationstore::StationStore* store_ = nullptr;  // Etappe 3c
     char requestBuf_[streamurl::kMaxRequest] = {0};
     uint8_t startPayload_[24 + streamurl::kMaxRequest] = {0};

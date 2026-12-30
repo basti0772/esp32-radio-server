@@ -6,6 +6,17 @@ Die Schnittstelle läuft auf derselben seriellen Schnittstelle wie die
 System-Logs (115200 Baud). Antworten sind Klartextzeilen (LF); **keine**
 WLAN-Zugangsdaten werden als Befehlsantwort ausgegeben.
 
+## Webzugriff ab 4s
+
+**Bestätigt im Code** · Nur am lokalen USB-Port, 115200 Baud, LF.
+Verlauf, Echo und Aufzeichnung ausschalten. `WEB:PAIR` bei verbundenem
+WLAN erzeugt einen neuen Zugang und gibt ihn einmal als 64 Hexzeichen
+aus. Wer den Wert sieht, kann das Gerät im LAN steuern. Erneuter Aufruf
+ersetzt ihn. `WEB:REVOKE` widerruft den Zugang. `WEB:PAGES ON` erlaubt
+den in WEB_API genannten Ursprung bis Neustart, Kopplung, Widerruf oder
+`WEB:PAGES OFF`. Erfolg außer bei Kopplung `OK`, Fehler `ERROR`.
+Keine Leseabfrage. Keine dieser Aktionen per HTTP verfügbar.
+
 ## WLAN
 
 USB mit 115200 Baud, UTF-8 und LF oder CRLF. Nur ein vertrauenswürdiges

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1016">
+<title>ESP32 Radio Server · Demo</title>
+<link rel="icon" href="./icons/radio.svg">
+<link rel="stylesheet" href="./css/style.css">
+<script type="module" src="./js/app.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><img src="./icons/radio.svg" alt="" width="34" height="34">ESP32 Radio Server</div>
+  <div class="signal"><span class="dot"></span>Demo<span class="wide">modus</span><span class="wide" data-icon="wifi"></span><span class="wide">−54 dBm</span></div>
+</div></header>
+<main class="wrap">
+  <nav aria-label="Ansichten"></nav>
+  <p class="notice">Beispieldaten · Alle Änderungen bleiben in dieser Vorschau.</p>
+  <section id="radio" aria-label="Radio">
+    <div class="deck">
+      <article class="player panel">
+        <div class="bar"><span class="eyebrow"><span id="meter" aria-hidden="true">▮▏▮▏</span> <span id="state"></span></span><button id="heart" aria-label="Favorit" data-icon="heart"></button></div>
+        <div class="record">
+          <div class="sleeve"><img src="./icons/cover.svg" alt="" width="240" height="240"></div>
+          <div class="copy" aria-live="polite">
+            <div id="station"></div><h1 id="title"></h1><div id="artist"></div><p id="album"></p>
+            <div class="tags"><span id="codec"></span><span id="rate"></span></div>
+          </div>
+        </div>
+        <div class="transport">
+          <button data-icon="prev" id="prev" aria-label="Vorheriger Sender"></button>
+          <button id="play"></button>
+          <button data-icon="next" id="next" aria-label="Nächster Sender"></button>
+        </div>
+        <div class="level"><span data-icon="sound"></span><input id="volume" type="range" min="0" max="100" value="45" aria-label="Lautstärke"><output for="volume">45</output></div>
+      </article>
+      <aside class="panel"><div class="bar"><h2>Sender</h2><button id="all">Alle anzeigen <span data-icon="arrow"></span></button></div><div id="stations"></div></aside>
+    </div>
+    <div class="bar presetHead"><h2>Schnellwahl</h2><span>Favoriten</span></div>
+    <div id="keys"></div>
+  </section>
+  <section id="other" class="panel" hidden><h1 id="heading"></h1>
+    <input id="query" type="search" placeholder="Sender oder Genre suchen" aria-label="Beispielsender suchen" hidden>
+    <div id="results"></div>
+  </section>
+</main>
+</body></html>

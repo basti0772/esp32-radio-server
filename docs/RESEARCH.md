@@ -1,5 +1,35 @@
 # RESEARCH – Gerät, Firmware, Ökosystem, Werkzeuge
 
+## 4s · 30.12.2026 · Reproduktion
+
+**Bestätigt** · Das unten dokumentierte LLVM-MinGW-Archiv erneut vom
+[Release 20261215](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215)
+bezogen und gegen den Digest der Release-API geprüft. ESP32-Core 4.0.0
+aus dem lokalen Cache. Lizenzen und Herkunft siehe Build-Werkzeuge.
+
+## Rotes Funksymbol · Abruf 21.12.2026
+
+**Bestätigt für die Anleitung** · Logitech unterscheidet Rot für
+fehlenden Internetzugang von Blau für fehlenden Serverkontakt.
+https://download01.logitech.com/support/24378.1.0.pdf#page=21
+Das Lyrion-Wiki beschreibt die getrennte WLAN- und Serverdiagnose ab 7.6.
+https://wiki.lyrion.org/index.php/Red_Network_Icon_Troubleshooting
+Herstellerdokumentation und Community-Wiki nur als Faktenquellen.
+Keine Übernahme von Text, Bildern oder Code, keine Nachnutzungslizenz
+vorausgesetzt. Exakter Auslöser in der installierten Firmware **unbelegt**.
+
+## 4s · Build-Werkzeuge · Abruf 20.12.2026
+
+**Bestätigt** · LLVM-MinGW 20261215, UCRT x86_64, vom
+[Release](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215).
+Archiv gegen den SHA-256-Wert der Release-API geprüft. LLVM laut
+beigefügter LICENSE.TXT unter Apache 2.0 mit LLVM-Ausnahmen.
+ESP32-Core über den [Espressif-Index](https://espressif.github.io/arduino-esp32/package_esp32_index.json)
+mit Arduino CLI installiert, Version 4.0.0. Lizenzhinweis in
+`cores/esp32/Arduino.h` LGPL 2.1 oder später. Die mitgelieferten
+Komponenten haben eigene Lizenztexte. Keine Werkzeugdateien ins
+Repository übernommen.
+
 **Stand:** 2026-12-09
 **Methode:** Quellenstudium im Web sowie Sichtung der offiziellen
 LMS-/SqueezePlay-Quellen (GitHub, Branch `public/9.2` bzw. SqueezePlay
@@ -310,3 +340,29 @@ Abrufdatum jeweils 2026-12-09.
   und [NowPlayingApplet.lua](https://github.com/ralph-irving/squeezeplay/blob/master/src/squeezeplay/share/applets/NowPlaying/NowPlayingApplet.lua)
   für Tastenzuordnung, Listenaktionen und Wiedergabeansicht. Die genaue
   Übereinstimmung mit der installierten UE-Firmware ist unbelegt.
+
+## Wiedergabeansicht · 19.12.2026
+
+*Bestätigt* durch [NowPlayingApplet.lua](https://github.com/ralph-irving/squeezeplay/blob/master/src/squeezeplay/share/applets/NowPlaying/NowPlayingApplet.lua)
+und [SlimServer.lua](https://github.com/ralph-irving/squeezeplay/blob/master/src/squeezeplay/share/jive/slim/SlimServer.lua)
+aus SqueezePlay (GPL). Nur Protokoll und Darstellung untersucht, kein
+Code übernommen. Verhalten der konkreten UE-Firmware und Verfügbarkeit
+des externen Bilddienstes sind durch diese Quellen nicht belegt.
+
+## Browsergrenzen und Installation · 4q · Abruf 19.12.2026
+
+*Bestätigt anhand der Dokumentation* · Ausschließlich technische
+Informationen, keine Codeübernahme. Chrome- und MDN-Dokumentation
+CC BY 4.0 bzw. CC BY-SA 2.5 oder neuer. Vor Einbindung von ESP Web Tools
+dessen konkrete Version und Lizenz prüfen. Keine Abhängigkeit in 4q.
+
+- [Chrome 142](https://developer.chrome.com/release-notes/142) und
+  [Local Network Access](https://developer.chrome.com/blog/local-network-access)
+  beschreiben lokale Berechtigungen und bedingte Mixed-Content-Ausnahmen.
+- [MDN Mixed Content](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Mixed_content)
+  und [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+  erklären unabhängige Browserbeschränkungen und Preflight.
+- [Web Serial](https://developer.mozilla.org/en-US/docs/Web/API/Serial)
+  benötigt unterstützende Browser und sicheren Kontext.
+- [ESP Web Tools](https://esphome.github.io/esp-web-tools/) beschreibt
+  manifestbasierte USB-Installation. Gerätekompatibilität hier ungeprüft.

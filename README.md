@@ -1,5 +1,5 @@
 # Logitech Radio MiniServer
-> GitHub-Ausgabe des lokalen Stands 872d1ea (4i, Firmware 0.12.0). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
+> GitHub-Ausgabe des lokalen Stands 41fee2c (4s, Firmware 0.15.1). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
 
 Ein eigenes, minimales Server-Projekt für das **Logitech Squeezebox Radio**
 und dessen baugleiches Schwestermodell **UE Smart Radio**.
@@ -8,10 +8,13 @@ Ziel ist ein kleiner, lokal betriebener Server, der das Radio ohne
 Logitech-/Lyrion-Cloud nutzbar macht: Discovery, SlimProto, Internetradio-
 Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 
-> **Stand 4i** · [Projektstatus](PROJECT_STATUS.md) und
+> **ESP32-S2** · Experimentell. Flash, USB und WLAN-Anmeldung bestätigt.
+> Webtest mit Timeout, Wiedergabe noch offen. [Gerätetest](docs/TEST_REPORT.md#30--4s--s2-gerätetest-am-30122026).
+>
+> **Stand 4s** · [Projektstatus](PROJECT_STATUS.md) und
 > [serielle Radio-Browser-Suche](docs/SCPI_COMMANDS.md#radio-browser).
-> Die Web-Bedienseite ist im aktuellen Build deaktiviert
-> (`kWebUiEnabled = false`). Das Radiomenü und SCPI bleiben verfügbar.
+> Die [lokale Webvorschau](web/README.md) zeigt ausschließlich Beispieldaten.
+> Änderungen im Browser bleiben dort. Radiomenü und USB-SCPI bleiben verfügbar.
 > Für den normalen Betrieb bleibt die lokale Senderliste unabhängig von
 > der API. Der [Testbericht](docs/TEST_REPORT.md) trennt Softwaretests
 > von den bisherigen Hardwareläufen mit der originalen Radio-Firmware.
@@ -68,6 +71,9 @@ Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 | 4g | [Neue Flash-Aufteilung ab 4g](firmware/README.md#flash-aufteilung-ab-4g) | Arduino/ESP32 |
 | 4h | [Favoriten am Radio](#favoriten-am-radio) | Arduino/ESP32 |
 | 4i | [Sender suchen](#sender-suchen) | Arduino/ESP32 |
+| 4j | [Senderdetails](#senderdetails) | Arduino/ESP32 |
+| 4r | [Offline-Webvorschau](web/README.md) | Arduino/ESP32 |
+| 4s | [API und Zugriffsschutz](docs/WEB_API.md) | ESP32, ESP32-S2 experimentell |
 | 8 | Web-UI, WLAN, Persistenz, OTA | ESP32 + Web |
 
 ## Dokumentation lesen
@@ -92,6 +98,21 @@ Keine Weiterverbreitung ohne Rückfrage. Siehe D-006.
 
 „Logitech“, „Squeezebox“ und „UE“ sind Marken der jeweiligen Inhaber. Dieses
 Projekt steht in keiner Verbindung zu Logitech oder der Lyrion-Community.
+
+## Senderdetails
+
+Die Wiedergabeansicht erhält Titel und Interpret aus den Streamdaten.
+Fehlt der Titel, zeigt sie den Sendernamen oder die Streambezeichnung.
+Die Zusatzzeile enthält je nach Verfügbarkeit Sendername, „Favorit“,
+Länderkürzel, erstes Genre, Audioformat und Bitrate. Bei einem Sender
+ohne Favoritenmarkierung entfällt „Favorit“.
+
+Land, Genre und Bildadresse stammen bei neuen Radio-Browser-Treffern
+aus dem Verzeichnis. Ältere Einträge und separat gespeicherte Tasten
+können weniger Angaben enthalten. Ein Logo setzt eine geeignete Bildadresse
+und funktionierenden Bildabruf durch die Radio-Software voraus. Sie kann
+dazu einen externen Bilddienst nutzen. Die sichtbaren Zeilen hängen vom
+gewählten Anzeigemodus des Radios ab.
 
 ## Sender suchen
 

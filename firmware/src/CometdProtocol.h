@@ -87,7 +87,9 @@ std::string buildPlayerStatusData(bool playerConnected, uint8_t volume,
                                   const std::string& playlistTimestamp = "",
                                   bool waitingToPlay = false,
                                   const std::string& itemAlbum = "",
-                                  bool paused = false);
+                                    bool paused = false,
+                                    const std::string& artist = "",
+                                    const std::string& icon = "");
 // True, wenn eine CometD-Nachricht das playerstatus-Abo des Radios ist
 // (Kanal /slim/subscribe mit Kommando "status" bzw. Response-Kanal
 // /slim/playerstatus/...). NUR Subscribes duerfen den Push-Kanal

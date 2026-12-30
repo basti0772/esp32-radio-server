@@ -1473,3 +1473,111 @@ Radio-Browser-Client. Das bestehende 96-Byte-Limit und die Pausenregel
 bleiben bestehen. Keine zusätzliche Trefferliste und keine Speicherung
 des Suchbegriffs in NVS. CometD-Anfrageinhalte nicht protokollieren.
 Die Änderung erfolgt auf dem ESP32 ohne Eingriff in die Radio-Firmware.
+
+## D-069 · 19.12.2026 · Senderdetails im vorhandenen Playerstatus
+
+*Bestätigt im Quelltext* · Die bestehende Ansicht unterstützt drei
+Textfelder und ein Bild. Wir verwenden diese Felder ohne Eingriff in
+die Radio-Firmware. Der Interpret stammt aus dem vorhandenen ICY-Parser.
+Die Albumzeile bündelt die Senderangaben. Stream-Bitrate hat Vorrang
+vor dem Verzeichniswert. Änderungen an Interpret, Favorit oder den
+Zusatzdaten aktualisieren den Playlist-Zeitstempel und den Status-Push.
+
+Pro Suchtreffer maximal 31 Byte Genre und 127 Byte Bildadresse.
+Zusätzliche Treffer speichern die tatsächlichen Stringlängen. Kein
+Bilddownload auf dem ESP32. Bildadressen mit Zugangsdaten, IP-Literalen,
+explizitem Port oder Query werden ausgefiltert. Das ist keine Prüfung des
+DNS-Ziels. Die Radio-Software kann einen externen Bilddienst verwenden.
+Favoriten nutzen die optionale info-Zeile und das bestehende Logo-Feld.
+Das Binärformat der Tasten bleibt unverändert. Ohne passenden Eintrag
+im Katalog haben diese keine zusätzlichen Verzeichnisdaten.
+
+## D-070 · 19.12.2026 · Webplanung 4q
+
+*Bestätigt* · Die alte GET-Steuerung ist deaktiviert. Port 9000 bedient
+bereits CometD und JSON-RPC. In 4q keine Freischaltung, kein Geräteumbau.
+
+*Entwurf* · Eine Vanilla-JS-Quelle, zwei Buildziele. Gemeinsame Ressourcen
+vermeiden auseinanderlaufende Oberflächen. Gzip-Arrays im Flash statt
+Dateisystempflicht. Port 9000 mit begrenzten Schreibabschnitten und
+HTTP-Polling statt zweitem Server oder WebSockets. Die Audioverbindung
+hat Vorrang. web/contract.json legt Routen und Grenzen fest.
+
+Nur positiv gelistete HTTP-Befehle vor dem gemeinsamen Parser freigeben.
+Gerätetoken über USB, restriktive Origin- und Host-Prüfung, keine
+administrativen LAN-Operationen. Alte GET-Aktionen entfernen und
+Legacy-Zugriff separat begrenzen. Physische Tasten weiterhin nur am Radio
+belegen. Pages-Zugriff optional mit lokalem Direktlink. Browsergrenzen,
+Zugriffsschutz und Speicherziele müssen in 4r–4z praktisch geprüft werden.
+
+## D-071 · 19.12.2026 · 4r · Gemeinsame statische Vorschau
+
+**Kontext** – Der WROOM-32 hat kein vorausgesetztes PSRAM. Der alte
+GET-Zweig konnte den Player steuern. Eine zweite Oberfläche oder ein
+zusätzlicher Webserver würde Wartungs- und Speicheraufwand erhöhen.
+
+**Entscheidung** – web/src ist die einzige Quelle für die spätere
+Pages-Ausgabe und die Firmware. Python erzeugt Gzip-Arrays im Build
+mit festem Zeitstempel und ETags aus den komprimierten Bytes.
+Der bestehende Server auf Port 9000 sendet aus dem Flash pro Durchlauf
+höchstens 512 Byte und setzt kurze Schreibvorgänge am Byteoffset fort.
+GET liefert nur fest zugeordnete Ressourcen, die alte WebPage bleibt
+isolierte Testreferenz. Die Vorschau arbeitet mit synthetischen Daten.
+
+**Folgen** – Python wird beim Build benötigt. Kein neuer Task und keine
+komplette Seite im Heap. Bestätigte Größen siehe TEST_REPORT §27.
+HTTP-SCPI und die Prüfung der Legacy-Zugriffe folgen in 4s.
+
+## D-072 · 20.12.2026 · 4s · USB-Kopplung und Zugriffsgrenzen
+
+**Kontext** · Der HTTP-Server wird mit dem Originalradio geteilt.
+Der serielle Parser kann bereits beim Parsen Nebenwirkungen auslösen.
+
+**Entscheidung** · Statt alle USB-Kommandos nachträglich zu filtern,
+vor dem gemeinsamen Parser Methode, Quelle, Token und vollständigen
+Befehl prüfen. Status direkt aus dem RAM. Eine kleine wartende Aktion
+nach Abschluss der Antwort im Loop ausführen. Für API-Antworten den
+4r-Puffer wiederverwenden. Sechs IP-Einträge mit 60 s Inaktivitätsfrist
+und ein gemeinsames Limit von 180/min mit Burst 15. Nur Geräte-IP als
+Host. Pages pro Boot über USB aktivierbar. Ein einziger SHA-256-Digest
+in Preferences statt eines Klartext-Tokens, PSA aus dem ESP32-Core.
+
+**Folgen** · Erneute Kopplung ersetzt den vorherigen Zugang. USB und
+lokales HTTP setzen eine vertrauenswürdige Umgebung voraus. CometD
+verwendet weiterhin Sitzungskennung und Gegenstelle, kein Browser-Token.
+IP-Bindung ist kein Identitätsnachweis. Testumfang siehe §28.
+
+## D-073 · 21.12.2026 · Zweites Arduino-Ziel für 4s
+
+**Kontext** · Nutzerauftrag für den zusätzlich angeschlossenen ESP32-S2.
+Erster Linker-Lauf 800 Byte über der statischen DRAM-Grenze.
+
+**Entscheidung** · Eine Codebasis, zwei getrennte Builds mit min_spiffs.
+Der S2 verwendet natives USB-CDC und eigene Server- und DHCP-Namen.
+Statt Senderplätze zu streichen oder PSRAM vorauszusetzen, pro Eintrag
+die flüchtige Statuskopie auf 31 Zeichenbytes plus Nullbyte beschränken.
+
+**Folgen** · Längere Diagnosen dort abgeschnitten. Playerfehler und
+NVS-Format bleiben unverändert. 736 Byte Segmentreserve im Linker,
+siehe MEMORY_USAGE. Kein Firmwareaustausch zwischen Chiptypen.
+
+## D-074 · 30.12.2026 · Stabilitätskorrektur 4s
+
+**Kontext** · RX blieb vor den dokumentierten Abbrüchen stehen.
+Der Schreibpfad über NetworkClient konnte danach die gemeinsame
+Schleife sekundenlang blockieren. Der Auslöser bleibt ungeklärt.
+
+**Optionen** · Kürzere Socket-Timeouts, separater Task oder wie beim
+Proxy nicht blockierend senden. Ein zusätzlicher Task kostet Stack
+und erfordert Synchronisierung. Die Core-Retryschleife hat eine
+eigene Wartezeit. Daher MSG_DONTWAIT mit getrennten Puffern für
+SlimProto, HTTP-Anfragen und CometD-Streaming. Nur Reste dynamisch
+halten, maximal 2.048 / 8.192 / 8.192 Byte. Bei Überlauf, Speicherfehler
+oder drei Sekunden Rückstau den betroffenen Socket schließen.
+Nach Ende der Warteschlange den Speicher freigeben.
+
+**Folgen** · Ein Schreibaufruf pro wartendem Puffer und Schleifenrunde,
+höchstens 1.024 Byte beim Nachsenden. TX zählt angenommene Frames,
+keine Bestätigung des Empfängers. Zeitgrenzen sind Projektentscheidungen.
+Einmalige Wiederaufnahme für denselben Player gemäß RECONNECTION §6.
+Kein Eingriff am Logitech-Gerät. Größen und Tests siehe TEST_REPORT §29.

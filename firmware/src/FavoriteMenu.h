@@ -2,6 +2,7 @@
 #include "CometdProtocol.h"
 #include "StationStore.h"
 #include "RadioBrowserMenu.h"
+#include "StationDisplay.h"
 #include <cstring>
 
 namespace favorites {
@@ -53,6 +54,9 @@ inline std::string handle(stationstore::StationStore& store,
         if (!store.upsertCustom(name,row->url,rb::formatOf(*row),0,localId,sizeof(localId)))
             return message("Kein freier Senderplatz");
     }
+    if (row && add)
+        store.setDirectoryInfo(entry ? entry->id : localId,display::directoryInfo(*row),
+                               row->bitrate,display::usableIcon(row->icon) ? row->icon : "");
     if (!store.setFavorite(entry ? entry->id : localId,add) || !persist()) {
         store.deserialize(previous.data(),previous.size());
         if (dirty) store.markDirty();

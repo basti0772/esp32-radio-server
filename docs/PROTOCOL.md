@@ -734,3 +734,15 @@ Quelle siehe RESEARCH, Stationstasten, SlimBrowserApplet.lua.
 *Eigene Implementierung* · `radios items 0 10 menu:rb.search search:MDR`
 ist ein synthetisches Beispiel. Weitere Fenster verwenden den bestehenden
 Suchzustand. Eingabe am UE-Gerät separat prüfen.
+
+## 4j · 19.12.2026 · Wiedergabeansicht
+
+*Bestätigt im SqueezePlay-Quelltext* · _extractTrackInfo liest track,
+artist und album. Bei zwei Zeilen werden artist und album kombiniert.
+_getIcon berücksichtigt icon-id und icon. fetchArtwork kann HTTP(S)-
+Adressen über einen externen Bilddienst auflösen (RESEARCH, Wiedergabeansicht).
+
+*Eigene Umsetzung* · Im ersten item_loop-Eintrag enthält track den
+Anzeigetitel, artist den Interpreten und album die Senderdaten. Alle
+drei bleiben Strings. icon entfällt bei fehlender oder ungeeigneter URL.
+Die tatsächliche Darstellung muss am Gerät bestätigt werden.

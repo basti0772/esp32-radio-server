@@ -1,4 +1,6 @@
 #include "SlimProtoServer.h"
+#include "RadioSocket.h"
+#include "StationDisplay.h"
 
 #include <NetworkClientSecure.h>
 
@@ -405,12 +407,11 @@ bool SlimProtoServer::sendFrame(const char opcode[4], const uint8_t* payload,
              static_cast<unsigned>(payloadLen));
         return false;
     }
-    const size_t written = client_.write(txBuf_, outLen);
-    if (written != outLen) {
-        LOGW("TCP", "Schreiben an Radio unvollstaendig (%u/%u bytes)",
-             static_cast<unsigned>(written), static_cast<unsigned>(outLen));
+    if (!output_.write(txBuf_,outLen,millis(),radioio::Send{client_.fd()})) {
+        LOGW("TCP","SlimProto send failed");
         return false;
     }
+    // TX counts accepted frames, including a queued tail.
     session_.noteFrameSent();
     LOGD("SLIMPROTO_TX", "frame %s len=%u", opcode,
          static_cast<unsigned>(payloadLen));
@@ -436,7 +437,7 @@ bool SlimProtoServer::sendStrmStop() {
 }
 
 void SlimProtoServer::pollKeepalive() {
-    if (!hasClient_ || !keepaliveActive_) return;
+    if (!hasClient_ || !keepaliveActive_ || output_.pending()) return;
     const uint32_t nowMs = millis();
     if (nowMs - lastKeepaliveMs_ < config::kSlimProtoKeepaliveMs) return;
     lastKeepaliveMs_ = nowMs;
@@ -524,6 +525,7 @@ bool SlimProtoServer::sendInitialisation() {
 
 bool SlimProtoServer::configureStation(const char* name, const char* url,
                                        char format, uint8_t bitrateKbps) {
+    resume_.cancel();
     const char* effName = name;
     const char* effUrl = url;
     char nameBuf[64] = {0};
@@ -847,6 +849,7 @@ bool SlimProtoServer::dispatchProxyStart(char format) {
 }
 
 bool SlimProtoServer::play() {
+    resume_.cancel();
     if (proxy_) proxy_->manualStart();
     return playInternal(false);
 }
@@ -941,8 +944,11 @@ bool SlimProtoServer::playBrowserStation(const rb::Station& row) {
     std::memcpy(name,row.name,n);
     if (!playback_.setStation(name,row.url,format,0)) return false;
     browserStation_ = true;
+    directoryInfo_=display::directoryInfo(row);
+    directoryRate_=row.bitrate;
     playback_.setConfiguredStreamInfo(streamresolver::StreamMode::kAuto,"",
-                                     streamresolver::StreamKind::kUnknown,true,"");
+                                     streamresolver::StreamKind::kUnknown,true,
+                                     display::usableIcon(row.icon) ? row.icon : "");
     return play();
 }
 
@@ -979,6 +985,7 @@ bool SlimProtoServer::selectStation(const char* stationId) {
 bool SlimProtoServer::restartPlayback() { return play(); }
 
 bool SlimProtoServer::stopPlayback() {
+    resume_.cancel();
     if (proxy_ != nullptr) {
         proxy_->stop("Stop");  // 3d.2: Upstream sauber schliessen
     }
@@ -1136,6 +1143,12 @@ void SlimProtoServer::handleFrame(const slimproto::Frame& frame) {
         // Wiedergabe-Zustand (3b) vor dem Logging aktualisieren.
         playback_.onStatEvent(st.eventCode, millis());
         if (isTimer) {
+            static uint32_t reported=0;
+            if(st.fullLayout && playback_.playing() && millis()-reported>=5000){
+                reported=millis();
+                LOGI("TIMING","progress elapsed=%u rx_low=%u",
+                     unsigned(st.elapsedMilliseconds),unsigned(st.bytesReceivedLow));
+            }
             // Wie LMS: keine sofortige Antwort auf STMt (D-022);
             // der proaktive 5-s-Keepalive haelt die Verbindung.
             LOGD("SLIMPROTO", "STAT STMt (count %u, kein Sofort-Reply)",
@@ -1208,6 +1221,9 @@ void SlimProtoServer::handleFrame(const slimproto::Frame& frame) {
 }
 
 void SlimProtoServer::closeClient(const char* reason) {
+    const bool unexpected=reason && std::strcmp(reason,"BYE!") && std::strcmp(reason,"Protokollfehler");
+    resume_.lost(millis(),session_.helo().mac,session_.initialized() && playback_.playing(),unexpected);
+    output_.reset();
     if (hasClient_) {
         LOGI("TCP", "Logitech client disconnected (%s) from %s:%u",
              reason != nullptr ? reason : "?", remoteIp_.toString().c_str(),
@@ -1225,6 +1241,14 @@ void SlimProtoServer::closeClient(const char* reason) {
 }
 
 void SlimProtoServer::poll() {
+    const auto now=millis();
+    const auto wait=output_.age(now);
+    if(hasClient_ && !output_.poll(now,radioio::Send{client_.fd()})){
+        LOGW("TIMING","slim_failed ms=%u",unsigned(wait));
+        closeClient("send failed");
+        return;
+    }
+    if(wait && !output_.pending()) LOGI("TIMING","slim_drain ms=%u",unsigned(wait));
     if (!hasClient_) {
         WiFiClient pending = server_.available();
         if (!pending) return;
@@ -1235,21 +1259,21 @@ void SlimProtoServer::poll() {
         remotePort_ = client_.remotePort();
         parser_.reset();
         session_.onTcpConnected(millis());
+        lastRx_=millis();
         LOGI("TCP", "Logitech client connected from %s:%u",
              remoteIp_.toString().c_str(), remotePort_);
         return;
     }
 
     if (!client_.connected() && client_.available() == 0) {
-        closeClient("Verbindung vom Radio geschlossen");
+        closeClient("socket closed");
         return;
     }
 
     pollKeepalive();
-    pollPlayback();
-
     uint8_t chunk[slimproto::kReadChunk];
-    while (client_.available() > 0) {
+    unsigned reads=0;
+    while (reads++<4 && client_.available() > 0) {
         const int got = client_.read(chunk, sizeof(chunk));
         if (got <= 0) break;
         LOGD("SLIMPROTO_RX", "TCP chunk %d bytes", got);
@@ -1264,11 +1288,25 @@ void SlimProtoServer::poll() {
         slimproto::Frame frame;
         while (parser_.next(frame)) {
             session_.noteFrameReceived();
+            lastRx_=millis();
             LOGD("SLIMPROTO", "Frame %s len=%u von %s", frame.opcode,
                  static_cast<unsigned>(frame.payloadLen),
                  remoteIp_.toString().c_str());
             handleFrame(frame);
+            const auto elapsed=millis()-lastRx_;
+            if(elapsed>=50) LOGI("TIMING","slim_handler ms=%u",unsigned(elapsed));
             if (!hasClient_) return;  // BYE! hat geschlossen
         }
     }
+    if(output_.failed()) return; // dispose before accepting another frame
+    if(radioio::rxExpired(millis(),lastRx_) && !client_.available()){
+        LOGW("TIMING","slim_rx_idle ms=%u",unsigned(millis()-lastRx_));
+        closeClient("rx timeout");
+        return;
+    }
+    if(resume_.due(millis(),session_.helo().mac,session_.initialized()) && !playback_.active()){
+        LOGI("PLAY","Resume after HELO");
+        play();
+    }
+    pollPlayback();
 }

@@ -1,8 +1,32 @@
 # firmware/ – ESP32 Radio Server
 
-Aktuell ist Etappe 4g mit [Radio Browser per SCPI](../docs/SCPI_COMMANDS.md#radio-browser).
+Aktuell ist Etappe 4s mit [lokaler Webvorschau](../web/README.md).
+Die Firmware- und Host-Buildskripte benötigen zusätzlich Python 3.12 oder 3.13
+als `python` im PATH für die automatische Erzeugung von WebAssets.h/.cpp.
+Bei manuellem Arduino-Build vorher `python web/tools/build_web.py --out <Sketchordner>`
+vom Projektstamm aus ausführen. Für PlatformIO ist ein Pre-Skript konfiguriert.
 Die Firmware umfasst außerdem die lokalen Sender und Menüs aus 3c sowie
 den HTTPS-Proxy aus 3d. Build und Teststand siehe [PROJECT_STATUS.md](../PROJECT_STATUS.md).
+
+## Zwei Arduino-Ziele ab 4s
+
+Aus dem Projektstamm mit ESP32-Core 4.0.0, ohne Upload
+
+```powershell
+# Nur wenn die getrennte lokale RadioBuild-Installation verwendet wird
+$env:ARDUINO_DIRECTORIES_DATA="$env:LOCALAPPDATA\RadioBuild\Arduino4"
+& ./firmware/tools/compile_arduino_cli.ps1 -Target nodemcu-32s
+& ./firmware/tools/compile_arduino_cli.ps1 -Target esp32s2
+```
+
+**Im Code bestätigt** · Standard bleibt NodeMCU-32S. Der zweite Build
+ist für ein generisches ESP32-S2-Board mit 4 MiB Flash und nativem
+USB-CDC, ohne vorausgesetztes PSRAM. Der S2 erscheint als
+ESP32-S2 Radio Server und esp-radio-server-s2. Beide haben eigene
+WLAN-Profile, Favoriten und Kopplungen. Der USB-Port kann zwischen
+Bootloader und Anwendung wechseln. Vor dem Flash Chip und Port prüfen.
+Binärdateien sind nicht zwischen den beiden Chiptypen austauschbar.
+Die PlatformIO-Konfiguration gilt weiterhin nur für NodeMCU-32S.
 
 ## Flash-Aufteilung ab 4g
 

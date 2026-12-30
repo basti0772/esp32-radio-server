@@ -80,7 +80,7 @@ void WifiManager::begin(const char* ssid, const char* password) {
     }
     WiFi.persistent(false);  // Nur unsere Profilverwaltung schreibt nach NVS.
     WiFi.mode(WIFI_STA);
-    WiFi.setHostname("esp-radio-server");  // DHCP-Name im Router (statt Default esp32-<MAC>)
+    WiFi.setHostname(config::kHostname);
     WiFi.setSleep(false);  // stabiler Serverbetrieb, keine Sleep-Artefakte
     if (!ssid_ || !ssid_[0] || !std::strcmp(ssid_, "CHANGE_ME_SSID")) {
         ssid_=nullptr;

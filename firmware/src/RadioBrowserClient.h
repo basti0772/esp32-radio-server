@@ -17,6 +17,8 @@ struct Options {
 struct Station {
     char name[96], country[3], codec[16], url[320];
     bool hls;
+    char genre[32], icon[128];
+    uint16_t bitrate;
 };
 struct Page {
     Station rows[kMaxPage];
@@ -50,7 +52,11 @@ class RadioBrowserClient {
     const char* moveMenu(bool forward);
     const Station* at(unsigned index) const;
  private:
-    struct Compact { std::string name, url, codec; bool hls; };
+    struct Compact {
+        std::string name, url, codec, country, genre, icon;
+        bool hls;
+        uint16_t bitrate;
+    };
     std::vector<Compact> extra_;
     mutable Station scratch_{};
     bool more_ = false;

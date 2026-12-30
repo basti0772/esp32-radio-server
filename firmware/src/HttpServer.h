@@ -1,12 +1,10 @@
 #pragma once
 
 // Kleiner HTTP-Server auf Port 9000 (Etappen 3a/3b):
-//  - GET  /            -> Diagnose-/Steuerungsseite (WebPage, Etappe 3b):
-//                         Status + Sender/URL setzen, Play/Stop/Restart,
-//                         Lautstaerke (GET-Parameter action=/vol=)
+//  - GET / und statische Demo-Ressourcen, keine GET-Steuerung.
 //  - POST /cometd      -> Bayeux-Handshake/Connect/Subscribe + Slim-Stubs
 //  - POST /jsonrpc.js  -> nur serverstatus (sonst leeres Ergebnis)
-// Alles andere: 404 mit Log. Menues sind spaetere Etappen.
+//  - GET /api/status und POST /api/scpi nach USB-Kopplung
 //
 // Zwei Client-Slots wie bei LMS (Versuch 3, docs/PROTOCOL.md §10):
 //  - Anfrage-Slot: Handshake, slim/subscribe, JSON-RPC (kurzlebig).
@@ -24,7 +22,7 @@
 
 #include "PlayerSession.h"
 #include "SlimProtoServer.h"
-#include "WebPage.h"  // WebStatus + PageSink fuer respondWebPage
+#include "WebResponse.h"
 
 class HttpServer {
    public:
@@ -36,6 +34,7 @@ class HttpServer {
     void setBrowser(rb::RadioBrowserClient* browser) { browser_ = browser; }
     void setStationSaver(bool (*save)()) { saveStations_=save; }
     uint32_t requestCount() const { return requestCount_; }
+    bool sendingResponse() const { return asset_.head!=0; }
 
    private:
     struct CometdOutcome {
@@ -44,6 +43,10 @@ class HttpServer {
     };
 
     void closeClient(const char* reason);
+    void writeAllTo(WiFiClient& client,const uint8_t* data,size_t len);
+    radioio::Outbox<8192> requestOut_,streamOut_;
+    bool closeAfterDrain_=false;
+    uint32_t firstByteMs_=0;
     void closeStreamClient(const char* reason, bool discardPending = true);
     void clearSubscriptions();
     bool requestComplete(size_t& headerEndOut, size_t& contentLengthOut);
@@ -53,18 +56,14 @@ class HttpServer {
     // JSON-RPC-Pfade duerfen bei fragmentiertem Heap nicht zum
     // abort() fuehren, sondern degradieren zu Verbindungsabbruch.
     void processRequestImpl();
+    IPAddress cometPeer_;
+    std::string webStatus();
+    void webReply(int code,const std::string& data="",bool cors=false,bool json=false);
     void respond(int code, const char* contentType, const std::string& body);
     void respondSimple(int code, const char* text);
-    // Statusseite (GET /) als chunked HTTP-Antwort in kleinen
-    // Fragmenten direkt ins Socket schreiben (WebPage-PageSink):
-    // kein grosser Seiten-String, kein behaltener 16-KB-Puffer im
-    // Heap - beides stoerte/abortierte im Hardwaretest H11
-    // (D-049/D-050). Damit bleibt die Seite auch waehrend einer
-    // ProxySession verfuegbar, ohne den TLS-Handshake-Block zu
-    // zerschneiden.
-    void respondWebPage(const WebStatus& status);
+    web::Response asset_;
     // Einen nicht-leeren Datenblock als einen HTTP-Chunk schreiben
-    // (Groessenzeile + Daten + CRLF), ohne Allokation.
+    // (Groessenzeile + Daten + CRLF), Puffer nur bei Rueckstau.
     void writeChunkData(WiFiClient& client, const char* data, size_t len);
     CometdOutcome handleCometd(const std::string& body);
     std::string handleJsonRpc(const std::string& body);
@@ -82,6 +81,7 @@ class HttpServer {
     std::string currentPlayerStatusData(bool forcePlaying);
     // Anzeige-Titel wie im Playerstatus: META-Titel, sonst Sendername.
     std::string currentPlayerTitle();
+    uint32_t displayRevision() const;
     std::string serverStatusData();
     std::string playerEntryJson();
     std::string generateClientId();
@@ -133,6 +133,7 @@ class HttpServer {
     std::string displayChannel_, displayId_;
     bool lastPushedWaiting_ = false;
     std::string lastPushedStation_;
+    uint32_t lastDisplay_=0, tsDisplay_=0;
     // Power-Zustand des Radios (['power','0'/'1'] vom Radio, 3c/D-034);
     // power aus stoppt die Wiedergabe wie LMS.
     bool playerPower_ = true;

@@ -82,3 +82,25 @@ Kein WLAN-Reconnect-Verhalten (bestehend, 3a), kein
 Speicher-Resume (Live-Streams), kein Retry bei `STMn` (Format -
 deterministisch), keine Benachrichtigung des Radios über geplante
 Retries außer dem Playerstatus über Web/SCPI hinaus.
+
+## 6. Wiederkehr des Players ab 0.15.1 (4s)
+
+**Im Code bestätigt** · Die Hauptschleife verarbeitet zunächst den
+SlimProto-Ausgang und den fälligen Keepalive, danach bis zu vier
+Leseblöcke vor der Proxy-Arbeit. Ohne vollständiges Eingangsframe
+für 30 s und ohne wartende Bytes schließt der ESP32 den alten Socket.
+Eine neue TCP-Verbindung muss weiterhin das Radio aufbauen.
+
+War der Status beim unerwarteten Verlust PLAYING, merkt sich der
+Server die HELO-Adresse nur im RAM. Meldet sich dasselbe Gerät wieder
+an und ist es seit zwei Sekunden initialisiert, versucht der Server
+innerhalb von 120 s ab Trennung einmal den zuletzt eingestellten
+Live-Stream neu zu starten. Die üblichen Stream-Retries bleiben
+getrennt. Kein automatischer Start nach ESP32-Neustart, BYE!,
+Protokollfehler, Pause, Stop, Ausschalten über das Menü oder bei
+anderer Gerätekennung. Ein manueller Start hebt die Vormerkung auf.
+Ein Stromausfall am Radio kann wie ein Netzabbruch aussehen.
+
+**Grenzen** · Das Verfahren repariert weder WLAN noch DHCP. Bei
+fehlender Rückmeldung kann auch eine noch bestehende Sitzung nach
+30 s beendet werden. DNS, TLS-Aufbau und NVS bleiben synchron.

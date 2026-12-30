@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#293467"/><stop offset=".35" stop-color="#dc5770"/><stop offset=".57" stop-color="#ffa15d"/><stop offset="1" stop-color="#08273a"/></linearGradient>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff5aa"/><stop offset="1" stop-color="#ff9364"/></linearGradient>
+<linearGradient id="lake" x2="0" y2="1"><stop stop-color="#43b4b1"/><stop offset="1" stop-color="#062036"/></linearGradient>
+<path id="pine" d="M0 0l-4 18 2-1-5 12 4-2-7 14 8-2v7h4v-7l8 2-7-14 4 2-5-12 2 1z"/>
+<filter id="grain"><feTurbulence baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="url(#sky)" d="M0 0h320v320H0z"/>
+<circle cx="185" cy="127" r="87" fill="url(#sun)"/>
+<path fill="#f57e76" d="M0 94h175l-100 4H0zm320 15H200l71 4h49zM0 117h215l-88 3H0zm320 11H136l131 5h53z"/>
+<path fill="#ac4968" d="M0 137l42-26 52 38 38-15 58 38 34-28 15 3 35-30 46 27v63H0"/>
+<path fill="#593b63" d="M0 146l33-6 28-15 81 58 43-12 24 6 72-36 39-2v75H0"/>
+<path fill="#253854" d="M0 129l56 30 49 14 59 30 66-29 44-6 46-33v86H0"/>
+<path fill="url(#lake)" d="M0 199h320v121H0z"/>
+<path fill="#ffc985" d="M121 200h123l-68 5 36 4-70 3 59 3-32 5 35 3-71 2 57 3-38 6 66 5-49 2 17 4-56 4 28-6-40-3 40-6-17-4 20-8-27-4 23-5-51-7 45-2z"/>
+<path fill="#09233b" d="M0 145l37 28 83 23 25 6-145 9zm320 10-86 36-36 7 122 9zM0 187l83 40 16 24 78 46 143-75v98H0z"/>
+<g fill="#071729">
+<use href="#pine" transform="translate(0 145) scale(2.40)"/><use href="#pine" transform="translate(317 152) scale(2.36)"/><use href="#pine" transform="translate(6 159) scale(2.32)"/><use href="#pine" transform="translate(311 166) scale(2.28)"/><use href="#pine" transform="translate(12 173) scale(2.24)"/><use href="#pine" transform="translate(305 180) scale(2.20)"/><use href="#pine" transform="translate(18 187) scale(2.16)"/><use href="#pine" transform="translate(299 169) scale(2.12)"/><use href="#pine" transform="translate(24 176) scale(2.08)"/><use href="#pine" transform="translate(293 183) scale(2.04)"/><use href="#pine" transform="translate(30 190) scale(2.00)"/><use href="#pine" transform="translate(287 197) scale(1.96)"/><use href="#pine" transform="translate(36 204) scale(1.92)"/><use href="#pine" transform="translate(281 186) scale(1.88)"/><use href="#pine" transform="translate(42 193) scale(1.84)"/><use href="#pine" transform="translate(275 200) scale(1.80)"/><use href="#pine" transform="translate(48 207) scale(1.76)"/><use href="#pine" transform="translate(269 214) scale(1.72)"/><use href="#pine" transform="translate(54 221) scale(1.68)"/><use href="#pine" transform="translate(263 203) scale(1.64)"/><use href="#pine" transform="translate(60 210) scale(1.60)"/><use href="#pine" transform="translate(257 217) scale(1.56)"/><use href="#pine" transform="translate(66 224) scale(1.52)"/><use href="#pine" transform="translate(251 231) scale(1.48)"/><use href="#pine" transform="translate(72 238) scale(1.44)"/><use href="#pine" transform="translate(245 220) scale(1.40)"/><use href="#pine" transform="translate(78 227) scale(1.36)"/><use href="#pine" transform="translate(239 234) scale(1.32)"/><use href="#pine" transform="translate(84 241) scale(1.28)"/><use href="#pine" transform="translate(233 248) scale(1.24)"/><use href="#pine" transform="translate(90 255) scale(1.20)"/><use href="#pine" transform="translate(227 262) scale(1.16)"/><use href="#pine" transform="translate(96 244) scale(1.12)"/><use href="#pine" transform="translate(221 251) scale(1.08)"/><use href="#pine" transform="translate(102 258) scale(1.04)"/><use href="#pine" transform="translate(215 265) scale(1.00)"/><use href="#pine" transform="translate(108 272) scale(0.96)"/><use href="#pine" transform="translate(209 279) scale(0.92)"/><use href="#pine" transform="translate(114 261) scale(0.88)"/><use href="#pine" transform="translate(203 268) scale(0.84)"/><use href="#pine" transform="translate(120 275) scale(0.80)"/><use href="#pine" transform="translate(197 282) scale(0.76)"/>
+<path d="M0 201l92 71 94 27 134-72v93H0z"/></g>
+<path d="M0 0h320v320H0z" filter="url(#grain)" opacity=".11"/>
+</svg>
