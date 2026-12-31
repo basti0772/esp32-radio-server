@@ -31,13 +31,8 @@ constexpr size_t kMaxName = 64;
 
 constexpr size_t kMaxContentType = streamresolver::kMaxContentType;
 constexpr size_t kMaxLogoUrl = 256;
-// S2: save 24 * 64 bytes of static DRAM. Only this transient per-station
-// copy is shortened. The player error and serialized station data are unchanged.
-#if defined(CONFIG_IDF_TARGET_ESP32S2)
+// Transient summary only. Full player error and persisted data stay unchanged.
 constexpr size_t kMaxLastStatus = 32;
-#else
-constexpr size_t kMaxLastStatus = 96;
-#endif
 
 struct StationEntry {
     char id[kMaxId] = {0};

@@ -58,6 +58,8 @@ class WebPlan(unittest.TestCase):
     def test_roadmap(self):
         roadmap = (ROOT / "ROADMAP.md").read_text(encoding="utf-8")
         stages = re.findall(r"^### 4([q-z]) – ", roadmap, re.MULTILINE)
-        self.assertEqual(stages, list("qrstuvwxyz"))
+        self.assertEqual(stages, list("qrstuvwxy"))
+        self.assertIn("### 4t – Firmware verschlanken und Speicher optimieren", roadmap)
+        self.assertIn("### 4v – Dynamische Ringpuffer und PSRAM-Unterstützung", roadmap)
         self.assertEqual(PLAN["pollMs"]["status"], 3000)
         self.assertEqual(PLAN["pollMs"]["info"], 15000)

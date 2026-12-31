@@ -12,7 +12,17 @@ Mit Chrome oder Edge am Desktop den ESP32 wählen und das 2,4-GHz-WLAN
 einrichten. Ab Firmware 0.16.0-usb mit Netzsuche und Profiltest.
 [Kurzanleitung und Grenzen](docs/USB_WIFI.md) · [Entwicklungsstand](PROJECT_STATE.md)
 
-> GitHub-Ausgabe des lokalen Stands d57e1ef (USB-WLAN, Firmware 0.16.0). Private Netzwerkadressen wurden durch Dokumentationsadressen ersetzt. Lokale Commit-IDs beziehen sich auf die Entwicklungshistorie.
+## 31.12.2026 · Firmware 0.17.1-stage04t
+
+Der Standardbuild enthält die UTF-8-Korrektur für ICY-Titel und
+CometD. Die Bedienung erfolgt am Radio. Der Browser-Installer und
+die WLAN-Einrichtung über USB bleiben verfügbar. Der Streamingpuffer
+bleibt bei 16 KiB. Der ESP32-S2 ist experimentell.
+
+**Bekannte Einschränkung** · Beim Test auf dem klassischen ESP32
+brach die Verbindung nach knapp fünf Stunden erneut ab. Die Ursache
+ist offen. Eine dauerhafte Behebung der Verbindungsprobleme ist
+nicht nachgewiesen. Etappe 4t bleibt in Arbeit.
 
 Ein eigenes, minimales Server-Projekt für das **Logitech Squeezebox Radio**
 und dessen baugleiches Schwestermodell **UE Smart Radio**.
@@ -23,14 +33,26 @@ Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 
 > **ESP32-S2** · Experimentell. Flash, USB und WLAN-Anmeldung bestätigt.
 > Webtest mit Timeout, Wiedergabe noch offen. [Gerätetest](docs/TEST_REPORT.md#30--4s--s2-gerätetest-am-30122026).
->
-> **Stand 4s** · [Projektstatus](PROJECT_STATUS.md) und
-> [serielle Radio-Browser-Suche](docs/SCPI_COMMANDS.md#radio-browser).
-> Die [lokale Webvorschau](web/README.md) zeigt ausschließlich Beispieldaten.
-> Änderungen im Browser bleiben dort. Radiomenü und USB-SCPI bleiben verfügbar.
-> Für den normalen Betrieb bleibt die lokale Senderliste unabhängig von
-> der API. Der [Testbericht](docs/TEST_REPORT.md) trennt Softwaretests
-> von den bisherigen Hardwareläufen mit der originalen Radio-Firmware.
+
+## Bedienung ab 4t
+
+Die Firmware 0.17.1-stage04t wird direkt am Logitech Radio
+bedient. Für das Radio bleiben SlimProto, CometD und JSON-RPC auf
+ihren bisherigen Ports verfügbar. Port 9000 liefert im Standardbuild
+keine Bedienseite und keine Web-API. Die beiden Pages-Werkzeuge oben
+arbeiten unabhängig über USB.
+
+`firmware/tools/compile_arduino_cli.ps1 -Target nodemcu-32s` baut
+die Standardversion. Für den S2 `-Target esp32s2` verwenden. Optional
+aktiviert `-WebFrontend` die bisherige Webvorschau und die geschützte
+API. Für PlatformIO gilt `-DENABLE_WEB_FRONTEND=1` in build_flags.
+Der Proxy verwendet standardmäßig 16 KiB. `-BufferKiB 32`, 48 und 64
+sind Versuchsvarianten. **64 KiB auf dem klassischen ESP32 vermeiden.**
+Im Gerätetest kam es dabei zum Neustart. Beim Direktstream spielt das
+Radio selbst.
+
+[Speichermessungen](docs/MEMORY_USAGE.md) · [Testbericht](docs/TEST_REPORT.md)
+· [USB-Befehle](docs/SCPI_COMMANDS.md) · [Stand](PROJECT_STATUS.md)
 
 ## Ausgangslage
 
@@ -87,7 +109,9 @@ Wiedergabe, Senderlisten und einer optionalen Radio-Browser-Suche auf dem ESP32.
 | 4j | [Senderdetails](#senderdetails) | Arduino/ESP32 |
 | 4r | [Offline-Webvorschau](web/README.md) | Arduino/ESP32 |
 | 4s | [API und Zugriffsschutz](docs/WEB_API.md) | ESP32, ESP32-S2 experimentell |
-| 8 | Web-UI, WLAN, Persistenz, OTA | ESP32 + Web |
+| 4t | Firmware und Speicher | ESP32 und ESP32-S2 |
+| 4u–4y | Stabilität, Puffer, Wiederanlauf und Dauertest | geplant |
+| 5 | Zusätzliche Funktionen direkt am Radio | geplant |
 
 ## Dokumentation lesen
 

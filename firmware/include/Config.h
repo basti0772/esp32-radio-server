@@ -23,7 +23,7 @@ constexpr const char* kHostname = "esp-radio-server";
 constexpr const char* kRadioCompatibleVersion = "7.999.999";
 
 // Eigene Firmwareversion des ESP32-Servers (nur fuer Log/HTTP-Info).
-constexpr const char* kFirmwareVersion = "0.16.0-usb";
+constexpr const char* kFirmwareVersion = "0.17.1-stage04t";
 // Treffer je Seite, Startoffset, Verbindungs- und Lesezeit in ms.
 constexpr rb::Options kRadioBrowser{10, 0, 4500, 6000};
 
@@ -52,10 +52,17 @@ constexpr uint32_t kMaxStreamRedirects = 5;
 // Etappe 3d.2: TCP-Port des internen Streaming-Proxys (nur fuer das
 // eine konfigurierte Radio/den aktiven Sender; kein offener Proxy).
 constexpr uint16_t kProxyPort = 9001;
-// Ringpuffer-Groesse des Proxys in Bytes. Erlaubte Testwerte:
-// 4096 / 8192 / 16384 / 32768 (Default 16 KB ohne PSRAM; groesser nur
-// nach Speichertest 3d.4). Speicher wird einmalig fest alloziert.
-constexpr uint32_t kProxyBufferBytes = 16384;
+#ifndef ENABLE_WEB_FRONTEND
+#define ENABLE_WEB_FRONTEND 0
+#endif
+#ifndef PROXY_BUFFER_KIB
+#define PROXY_BUFFER_KIB 16
+#endif
+static_assert(PROXY_BUFFER_KIB == 4 || PROXY_BUFFER_KIB == 8 ||
+              PROXY_BUFFER_KIB == 16 || PROXY_BUFFER_KIB == 32 ||
+              PROXY_BUFFER_KIB == 48 || PROXY_BUFFER_KIB == 64,
+              "Unsupported proxy buffer size");
+constexpr uint32_t kProxyBufferBytes = PROXY_BUFFER_KIB * 1024u;
 // Upstream-/Header-Timeout des Proxys/Resolvers (ms).
 constexpr uint32_t kUpstreamTimeoutMs = 10000;
 // Socket-Timeout in der Streaming-Phase des Proxys (ms): available()/

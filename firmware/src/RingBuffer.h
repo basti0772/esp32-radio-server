@@ -2,11 +2,12 @@
 
 // Fester Ringpuffer fuer den Streaming-Proxy (Etappe 3d.2, reine Logik,
 // host-testbar). Der Speicher wird vom Aufrufer bereitgestellt (ESP32:
-// einmalig alloziert, 4/8/16/32 KB nach Konfiguration), damit kein
+// einmalig alloziert, 4/8/16/32/48/64 KiB nach Konfiguration), damit kein
 // zweiter Puffer und keine unbegrenzte Allokation entstehen. push()
 // ist alles-oder-nichts; Ueber-/Unterlauf werden gezaehlt.
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 class RingBuffer {
    public:
@@ -26,24 +27,28 @@ class RingBuffer {
             ++overflowCount_;
             return false;
         }
-        for (size_t i = 0; i < len; ++i) {
-            storage_[tail_] = data[i];
-            tail_ = (tail_ + 1) % capacity_;
-        }
+        const size_t first = len < capacity_ - tail_ ? len : capacity_ - tail_;
+        std::memcpy(storage_ + tail_, data, first);
+        if (len > first) std::memcpy(storage_, data + first, len - first);
+        tail_ = (tail_ + len) % capacity_;
         size_ += len;
         return true;
     }
 
-    // Kontiguen Block ab dem Lesekopf sehen (ohne zu konsumieren).
+    // Borrow one contiguous span until the next mutation.
+    size_t front(const uint8_t*& data, size_t limit) const {
+        data = nullptr;
+        if (!storage_ || !size_ || !limit) return 0;
+        data = storage_ + head_;
+        const size_t n = size_ < capacity_ - head_ ? size_ : capacity_ - head_;
+        return n < limit ? n : limit;
+    }
+
     size_t peek(uint8_t* out, size_t maxLen) const {
-        if (out == nullptr || maxLen == 0 || size_ == 0 || capacity_ == 0) {
-            return 0;
-        }
-        size_t n = size_;
-        const size_t contiguous = capacity_ - head_;
-        if (n > contiguous) n = contiguous;
-        if (n > maxLen) n = maxLen;
-        for (size_t i = 0; i < n; ++i) out[i] = storage_[head_ + i];
+        if (!out) return 0;
+        const uint8_t* data;
+        const size_t n = front(data, maxLen);
+        if (n) std::memcpy(out, data, n);
         return n;
     }
 

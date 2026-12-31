@@ -180,7 +180,7 @@ void StreamProxy::closeRadio() { radio_.stop(); }
 
 bool StreamProxy::ensureRingStorage() {
     // Ring-Speicher einmalig fest allozieren (config::kProxyBufferBytes,
-    // erlaubte Werte 4/8/16/32 KB; Fallback absteigend, nie wachsend).
+    // erlaubte Werte 4/8/16/32/48/64 KiB; Fallback absteigend, nie wachsend).
     // Lazy: erst nach dem Upstream-Connect aufgerufen - der TLS-
     // Handshake (16-KB-Recordpuffer in/out) braucht den grossen
     // zusammenhaengenden Heap-Block zuerst, sonst schlaegt er mit
@@ -190,11 +190,9 @@ bool StreamProxy::ensureRingStorage() {
         return true;
     }
     size_t want = config::kProxyBufferBytes;
-    if (want != 4096 && want != 8192 && want != 16384 && want != 32768) {
-        want = 16384;
-    }
-    const size_t kandidaten[3] = {want, 8192, 4096};
-    for (const size_t cand : kandidaten) {
+    const size_t candidates[] = {65536, 49152, 32768, 16384, 8192, 4096};
+    for (const size_t cand : candidates) {
+        if (cand > want) continue;
         ringStorage_ = new (std::nothrow) uint8_t[cand];
         if (ringStorage_ != nullptr) {
             ringCapacity_ = cand;
@@ -216,7 +214,7 @@ bool StreamProxy::ensureRingStorage() {
 
 void StreamProxy::releaseRingStorage() {
     if (ringStorage_ == nullptr || state_ != State::kIdle) return;
-    LOGI("PROXY", "Ringpuffer fuer TLS-Aufloesung freigegeben: %u Byte",
+    LOGI("PROXY", "Inaktiven Ringpuffer freigegeben: %u Byte",
          static_cast<unsigned>(ringCapacity_));
     delete[] ringStorage_;
     ringStorage_ = nullptr;
@@ -458,22 +456,20 @@ void StreamProxy::syncStats(PlaybackController& playback) {
 // Nur waehrend der Datenphase, separater Stackframe vom TLS-Handshake.
 // Reste zwischen zwei Aufrufen bleiben in pending_ und chunkLeft_.
 __attribute__((noinline)) bool StreamProxy::pollStream(PlaybackController& playback) {
-    uint8_t inBuf_[kIoBytes], decoded_[kIoBytes];
-    uint8_t icyOut_[kIoBytes], txBuf_[kIoBytes];
+    uint8_t inBuf_[kIoBytes];
+    uint8_t icyOut_[kIoBytes];
     for (int iter = 0; iter < 8; ++iter) {
         // Ring -> Radio: nur die tatsaechlich geschriebenen Bytes
         // konsumieren (peek statt read) - ein Teilschreiben darf
         // keine Audiodaten verlieren.
         if (ring_.size() > 0) {
-            const size_t want = ring_.size() < sizeof(txBuf_)
-                                    ? ring_.size()
-                                    : sizeof(txBuf_);
-            const size_t n = ring_.peek(txBuf_, want);
+            const uint8_t* data = nullptr;
+            const size_t n = ring_.front(data, kIoBytes);
             if (n > 0) {
                 // Nicht-blockierend (D-053): radio_.write() wuerde
                 // bei vollem Radio-Puffer bis zu ~10 s blockieren.
                 const size_t w = writeRadioNonBlocking(
-                    radio_, txBuf_, n, writeError_);
+                    radio_, data, n, writeError_);
                 txBytes_ += w;
                 if (w > 0) {
                     ring_.consume(w);
@@ -492,8 +488,6 @@ __attribute__((noinline)) bool StreamProxy::pollStream(PlaybackController& playb
             size_t outCap = ring_.free();
             if (outCap > sizeof(icyOut_)) outCap = sizeof(icyOut_);
             if (outCap == 0) break;
-            // txBuf_ darf nicht als icyOut dienen (Ring-Lesen oben);
-            // icyOut_ ist eigenstaendig.
             const icy::Filter::Result res =
                 icy_.feed(pending_, pendingLen_, icyOut_, outCap);
             if (res.produced > 0) {
@@ -529,14 +523,13 @@ __attribute__((noinline)) bool StreamProxy::pollStream(PlaybackController& playb
         // Chunked-Rest -> dekodieren.
         if (chunkedMode_ && chunkLeftLen_ > 0) {
             const HttpChunkedDecoder::Result res =
-                chunked_.feed(chunkLeft_, chunkLeftLen_, decoded_,
-                              sizeof(decoded_));
+                chunked_.feed(chunkLeft_, chunkLeftLen_, pending_,
+                              kIoBytes);
             if (res.error) {
                 LOGE("PROXY", "Chunked-Fehler: %s", chunked_.errorText());
                 return false;
             }
             if (res.produced > 0) {
-                std::memcpy(pending_, decoded_, res.produced);
                 pendingLen_ = res.produced;
             }
             if (res.consumed > 0) {
@@ -566,14 +559,13 @@ __attribute__((noinline)) bool StreamProxy::pollStream(PlaybackController& playb
         rxBytes_ += static_cast<uint64_t>(got);
         if (chunkedMode_) {
             const HttpChunkedDecoder::Result res =
-                chunked_.feed(inBuf_, static_cast<size_t>(got), decoded_,
-                              sizeof(decoded_));
+                chunked_.feed(inBuf_, static_cast<size_t>(got), pending_,
+                              kIoBytes);
             if (res.error) {
                 LOGE("PROXY", "Chunked-Fehler: %s", chunked_.errorText());
                 return false;
             }
             if (res.produced > 0) {
-                std::memcpy(pending_, decoded_, res.produced);
                 pendingLen_ = res.produced;
             }
             const size_t rest = static_cast<size_t>(got) - res.consumed;

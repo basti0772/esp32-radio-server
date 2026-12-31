@@ -245,3 +245,113 @@ Das ist keine Messung des Laufzeit-Heaps.
 
 Die CLI meldet auf dem S2 212.836 Byte rechnerische RAM-Reserve.
 Zusätzliche statische Daten müssen trotzdem in das jeweilige Segment passen.
+
+## 4t – Referenz vor dem Umbau, 30.12.2026
+
+Bestätigt, Stand 6a1b042. Arduino-CLI mit ESP32-Core 4.0.0, min_spiffs,
+je ein leeres TEMP-Verzeichnis und firmware/tools/compile_arduino_cli.ps1
+-Target nodemcu-32s bzw. esp32s2. Sketch / globale Daten in Byte
+1.332.651 / 89.500 bzw. 1.310.644 / 114.956.
+
+COM5, installierte 0.16.0-usb. SYST:HEAP? (frei / bisheriges Minimum /
+größter Block, Byte). WLAN ohne Player bei 100 s 133460 / 127164 / 77812.
+HTTP direkt bei 226 s 127840 / 96616 / 69620, RX/TX und Ring null.
+Beim Senderwechsel Uptime zurückgesetzt, Ursache unbelegt. Nach erneutem
+Start HTTPS bei 68 s 80700 / 56736 / 53236, TX 606285, Ring 16384,
+RECON 0. Unterschiedliche Bootzyklen. loopTask 32768 Byte reserviert,
+Hochwassermarke in der installierten Referenz nicht abrufbar.
+
+### 4t – Vergleich in Byte
+
+Bestätigt, identischer Core und identische Partitionen, lokale Builds.
+Die Zahlen beziehen sich auf Sketch und globale Variablen der CLI.
+
+| Ziel | Flash vorher | Flash 4t | gespart | RAM vorher | RAM 4t | gespart |
+|---|---:|---:|---:|---:|---:|---:|
+| ESP32 | 1332651 | 1316799 | 15852 | 89500 | 86956 | 2544 |
+| ESP32-S2 | 1310644 | 1294908 | 15736 | 114956 | 113948 | 1008 |
+
+Der S2 hatte bereits kleinere Statuskopien. Auf dem klassischen ESP32
+entfallen 24 × 64 Byte. Beide sparen den separaten 768-Byte-Request.
+Das Frontend umfasst Assets, WebResponse, API-Dispatcher, Limits und
+ausstehende Webaktionen. WebPage war bereits eine ältere Hilfsklasse.
+WebPolicy bleibt für die HTTP-Validierung erforderlich. WebAccess bleibt
+für USB-Kopplung erhalten. Webdateien der Pages-Werkzeuge belegen keinen
+Gerätespeicher.
+
+### Speichergrenzen
+
+- Die bestehende Obergrenze von 4096 Byte für eingehendes HTTP und die
+  zwei 8192-Byte-Ausgabepuffer schützen die unabhängigen Antwortkanäle.
+  Ohne belastbare Maximalwerte bleiben sie erhalten. Der POST-Body nutzt
+  nach der Headerprüfung denselben String. Für JSON bleiben getrennte
+  Ergebnisse und ausstehende Ereignisse wegen ihrer Lebensdauer erhalten.
+- Der 8193-Byte-Playlistpuffer entfällt beim Start und bei reinen
+  Audiostreams. Bei Playlists legt ihn fetchOnce bei Bedarf an. Vor TLS
+  bleibt der Freigabepfad aktiv. Die Radio-Browser-Seite speichert zehn
+  vollständige Treffer und bis zu 40 kompakte Einträge nach Bedarf.
+  clear lässt die Vektorkapazität für den nächsten Abruf stehen. Der
+  Vorteil einer Freigabe gegenüber erneuter Allokation ist unbelegt.
+  Keine zusätzliche Kopie der Stationstabelle und keine neuen Caches.
+- Zwei lokale 1024-Byte-Arrays im Proxy entfallen. Dies senkt den
+  Quellcodebedarf an temporärem Speicher, gibt aber keinen reservierten
+  Task-Stack an den Heap zurück. Der gemeinsame loopTask führt HTTP,
+  SlimProto, USB und Proxy aus. Der reservierte Stack bleibt 32768 Byte.
+- SYST:HEAP? umfasst internen Speicher, den malloc nicht vollständig
+  verwenden kann. SYST:HEAP:DEFAULT? ist für den Ring aussagekräftiger.
+  Minima gelten seit Boot einschließlich temporärer TLS-Reservierungen.
+  Einzelwerte sind kein Fragmentierungs- oder Lecknachweis. PSRAM auf
+  COM5 0/0. Die Standardgröße bleibt bei 16384 Byte.
+
+### Laufzeit auf dem klassischen ESP32
+
+Bestätigte Momentaufnahmen in Byte. In jeder Dreiergruppe stehen frei,
+Minimum seit Boot und größter Block. Die Referenz enthält keine Abfrage
+für DEFAULT oder Stackreserve. Unterschiedliche Uptime, Verbindungsphase
+und Reihenfolge der Sender begrenzen die Vergleichbarkeit.
+
+| Szenario | 0.16.0-usb intern | 4t intern | 4t DEFAULT | 4t Stackspitze |
+|---|---|---|---|---:|
+| Start ohne Player (11 bzw. 7 s) | 133600 / 129716 / 77812 | 145220 / 141656 / 86004 | 91416 / 87900 / 86004 | 4932 |
+| IDLE mit Player (39 s) | offen | 142912 / 136028 / 81908 | 89108 / 82272 / 81908 | 5060 |
+| HTTP direkt (226 bzw. 55 s) | 127840 / 96616 / 69620 | 139712 / 110632 / 81908 | 85908 / 56876 / 81908 | 7304 |
+| HTTP-Proxy (79 s) | offen | 117280 / 101340 / 59380 | 63476 / 47584 / 59380 | 11320 |
+| HTTPS-Proxy (68 bzw. 103 s) | 80700 / 56736 / 53236 | 81248 / 61808 / 53236 | 27444 / 8052 / 8692 | 13460 |
+
+Gemessene Differenz frei am Start +11620, direkt +11872, bei HTTPS
++548 Byte. Der größte interne Block unter HTTPS blieb gleich. Kein
+Nachweis, dass jeder TLS-Handshake mehr Reserve hat. Die größten
+DEFAULT-Blöcke waren deutlich kleiner als die internen Werte.
+
+### Fester Ring, Kurztest COM5
+
+| Soll KiB | Ist HTTP / HTTPS KiB | DEFAULT frei / Min / Block HTTP | DEFAULT frei / Min / Block HTTPS |
+|---:|---|---|---|
+| 16 | 16 / 16 | 63476 / 47584 / 59380 | 27444 / 8052 / 8692 |
+| 32 | 32 / 16 | 45772 / 26388 / 34804 | 20672 / 5100 / 9716 |
+| 48 | 48 / 16 | 30048 / 11712 / 25588 | 27780 / 3608 / 14836 |
+| 64 | nicht messbar / offen | Neustart | nicht ausgeführt |
+
+Bei 32 und 48 KiB nach Wechsel HTTPS → direkt 135896 bzw. 136316
+Byte intern frei, größte DEFAULT-Blöcke 40948 bzw. 31732 Byte. Beim
+Vorversuch blieben direkt nach einem solchen Wechsel nur 120032 Byte
+intern frei. Der Direktstart gibt jetzt den inaktiven Ring frei.
+Plausibel sind unterschiedliche Heap-Aufteilungen nach den Wechseln.
+Die Werte belegen weder ein Leck noch die Ursache des Neustarts.
+Siehe [Gerätetest](TEST_REPORT.md) für die Antwortzeiten.
+
+Im HTTPS-Dauerlauf lag das interne Heap-Minimum bis zum letzten
+Fortschrittsbericht bei 61808 Byte, danach bei 58872 Byte. Die
+Stackreserve blieb bis zum Messende bei 19308 Byte. Der größte interne
+Block lag während der Wiedergabe bei 53236 Byte. Diese Werte erklären
+den Abbruch nicht. Der Logger erfasste DEFAULT in diesem Lauf nicht
+fortlaufend. Die Reserve ist kein Freigabebeleg für einen kleineren Stack.
+
+### HTTPS-Wiederholung bis 31.12.2026, 00:43 Uhr
+
+Über 60 Minuten Fortschritt, 73552–83840 Byte intern frei, Minimum
+seit Boot am Ende 56048 Byte, größter interner Block konstant 53236.
+Stackspitze 13476, Reserve 19292 Byte. Danach DEFAULT 29768 frei,
+2292 Minimum und 11764 größter Block. Der DEFAULT-Tiefstwert ist ein
+weiterer Grund, bei 16 KiB zu bleiben. Nur direkte USB-Messwerte,
+kein Nachweis eines Dauerlecks.

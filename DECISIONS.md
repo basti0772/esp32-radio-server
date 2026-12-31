@@ -1598,3 +1598,34 @@ mit eigener Prüfung statt des ESP-Web-Tools-Dialogs. GitHub Actions
 erzeugt ein gemeinsames Pages-Artefakt ohne Binärdateien in Git. Nur
 die aktuelle Version steht bereit. Der WLAN-Dialog behält connect-src
 'none'. Die Flash-Seite lädt nur eigene Dateien und erhält kein Passwort.
+
+## D-077 · 4t · Bedienung am Radio und statische Speichergrenzen
+
+30.12.2026. Bestätigt durch Code und Zielbuilds. Die alte Oberfläche
+zu löschen würde die optionale 4s-API verlieren. Den ganzen Server
+abzuschalten würde die Menüs des Radios unterbrechen. Deshalb steuert
+ENABLE_WEB_FRONTEND nur Assets, Zusatz-API, Antwortzustand und
+Webaktionen. Headerprüfung, Herkunftsschutz und Slim-Berechtigungen
+sowie die USB-Kommandos einschließlich Schlüsselverwaltung bleiben.
+Der separate Pages-Build braucht keinen Asset-Generator.
+
+Der Request für strm wird vor dem Frameversand ins Startpayload kopiert.
+Der Sendepuffer kann daher zuvor als Arbeitsbereich dienen. Status je
+Sender bleibt flüchtig und auf 31 Zeichenbytes plus Abschluss begrenzt.
+Der Proxy leiht einen Ringabschnitt bis zum synchronen send und konsumiert
+nur bestätigte Bytes. Dekodierung erfolgt erst bei leerem pending-Puffer.
+Keine Änderung an NVS-Formaten, Taskgröße oder Standardpuffer. Feste
+Testwerte mit absteigendem Fallback nach dem TLS-Aufbau. Dynamische
+Anpassung und PSRAM-Nutzung bleiben 4v vorbehalten.
+
+## D-078 · 4t · UTF-8 an der Puffergrenze und vor JSON-Ausgabe
+
+31.12.2026. Bestätigt durch synthetische Hosttests. Statt den
+96-Byte-Titelpuffer zu vergrößern prüft die ICY-Normalisierung den
+Platz für das gesamte nächste Zeichen und den Nullabschluss. Bei
+Platzmangel endet der Text. Der gemeinsame Prüfer in Utf8.h erkennt
+auch ungültige Sequenzen in anderen JSON-Textfeldern. Dort wird jedes
+ungültige Byte durch ein Fragezeichen ersetzt. Unveränderte Durchleitung
+der Original-Streamdaten. Keine Änderung der Verbindungslogik.
+Ein Zusammenhang mit dem Verschwinden des Radios aus der DHCP-Liste
+ist unbelegt.

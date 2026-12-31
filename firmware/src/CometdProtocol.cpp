@@ -1,4 +1,5 @@
 #include "CometdProtocol.h"
+#include "Utf8.h"
 
 #include <cstring>
 
@@ -116,7 +117,19 @@ bool isHexDigit(char c) {
 std::string jsonEscape(const std::string& value) {
     std::string out;
     out.reserve(value.size() + 8);
-    for (char c : value) {
+    const auto* bytes = reinterpret_cast<const uint8_t*>(value.data());
+    for (size_t i = 0; i < value.size(); ++i) {
+        if (bytes[i] >= 0x80) {
+            const size_t n = utf8::sequenceLength(bytes + i, value.size() - i);
+            if (n == 0) {
+                out += '?';
+            } else {
+                out.append(value, i, n);
+                i += n - 1;
+            }
+            continue;
+        }
+        const char c = value[i];
         switch (c) {
             case '"': out += "\\\""; break;
             case '\\': out += "\\\\"; break;

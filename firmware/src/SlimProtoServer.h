@@ -110,7 +110,11 @@ class SlimProtoServer {
     std::string directoryInfo_;
     uint16_t directoryRate_ = 0;
     stationstore::StationStore* store_ = nullptr;  // Etappe 3c
-    char requestBuf_[streamurl::kMaxRequest] = {0};
+    // buildStreamStartCommand copies the request before sendFrame uses txBuf_.
+    char* requestBuffer() {
+        static_assert(sizeof(txBuf_) >= streamurl::kMaxRequest, "Request capacity");
+        return reinterpret_cast<char*>(txBuf_);
+    }
     uint8_t startPayload_[24 + streamurl::kMaxRequest] = {0};
     // Etappe 3d.2: Proxy + Puffer liegen auf dem Heap (einmalig in
     // begin() alloziert), sonst ueberschreitet das statische DRAM

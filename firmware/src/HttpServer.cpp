@@ -1,7 +1,9 @@
 #include "HttpServer.h"
 #include "RadioSocket.h"
 #include "WebPolicy.h"
+#if ENABLE_WEB_FRONTEND
 #include "WebAccess.h"
+#endif
 #include "RadioPresets.h"
 #include "FavoriteMenu.h"
 #include <Preferences.h>
@@ -268,7 +270,9 @@ void HttpServer::closeClient(const char* reason) {
         client_.stop();
         hasClient_ = false;
     }
+#if ENABLE_WEB_FRONTEND
     asset_={};
+#endif
     reqLen_ = 0;
 }
 
@@ -1049,6 +1053,7 @@ void HttpServer::processRequest() {
     }
 }
 
+#if ENABLE_WEB_FRONTEND
 std::string HttpServer::webStatus() {
     const bool connected=session_ && session_->initialized();
     const auto& pb=slim_->playback();
@@ -1101,8 +1106,16 @@ void HttpServer::webReply(int code,const std::string& data,bool cors,bool json) 
     ++requestCount_;
 }
 
+#else
+void HttpServer::webReply(int code) {
+    respondSimple(code, "Rejected");
+    if (requestOut_.pending()) closeAfterDrain_ = true;
+    else closeClient("rejected");
+}
+#endif
+
 void HttpServer::processRequestImpl() {
-    const std::string req(reqBuf_, reqLen_);
+    std::string req(reqBuf_, reqLen_);
     std::string method;
     std::string path;
     firstTokenPair(req, method, path);
@@ -1116,14 +1129,17 @@ void HttpServer::processRequestImpl() {
     }
 
     const size_t he = findHeaderEnd(reqBuf_, reqLen_);
-    std::string body;
-    if (he != std::string::npos && he < reqLen_) {
-        body = req.substr(he);
-    }
     const std::string pathOnly = path.substr(0, path.find('?'));
     api::Headers headers;
     int code=headers.parse(req,he);
     if(code!=200) return webReply(code);
+    // Headers own their values. Reuse POST storage after validation.
+    std::string body;
+    if (method == "POST" && he < req.size()) {
+        req.erase(0, he);
+        body.swap(req);
+    }
+#if ENABLE_WEB_FRONTEND
     if(pathOnly.compare(0,5,"/api/")==0) {
         static api::Limits limits;
         bool cors=api::access.pages && headers.origin=="https://basti0772.github.io";
@@ -1143,6 +1159,7 @@ void HttpServer::processRequestImpl() {
             });
         return webReply(code,reply,cors,json);
     }
+#endif
     if((pathOnly=="/cometd" || pathOnly=="/jsonrpc.js") && !headers.origin.empty())
         return webReply(403);
 
@@ -1153,10 +1170,12 @@ void HttpServer::processRequestImpl() {
     // Chunked-Streaming-Verbindung (Push-Kanal, LMS-Verhalten).
     bool keepAlive = false;
     bool streamingConverted = false;
+#if ENABLE_WEB_FRONTEND
     if (method=="GET" && asset_.begin(pathOnly,req,reqBuf_,sizeof(reqBuf_))) {
         ++requestCount_;
         return;
     }
+#endif
     if (method == "POST" && pathOnly == "/cometd") {
         const CometdOutcome outcome = handleCometd(body);
         LOGD("HTTP", "CometD response: %.512s", outcome.body.c_str());
@@ -1428,7 +1447,7 @@ void HttpServer::pollRequestClient() {
     }
     if (nowMs - lastActivityMs_ > config::kHttpRequestIdleTimeoutMs ||
         nowMs-clientSinceMs_>5000) {
-        if(!asset_.head && reqLen_) {
+        if(!sendingResponse() && reqLen_) {
             clientSinceMs_=lastActivityMs_=nowMs;
             return webReply(408);
         }
@@ -1438,6 +1457,7 @@ void HttpServer::pollRequestClient() {
         return;
     }
 
+#if ENABLE_WEB_FRONTEND
     if (asset_.head) {
         const uint8_t* bytes;
         const size_t count=asset_.next(reqBuf_,bytes);
@@ -1460,6 +1480,7 @@ void HttpServer::pollRequestClient() {
         return;
     }
 
+#endif
     while (client_.available() > 0 && reqLen_ < kRequestCap) {
         const size_t want = kRequestCap - reqLen_;
         const size_t chunk = want < 512 ? want : 512;
@@ -1476,7 +1497,7 @@ void HttpServer::pollRequestClient() {
     if (requestComplete(headerEnd, contentLength)) {
         if(client_.available()>0) return webReply(413);
         processRequest();
-        if(!asset_.head && !requestOut_.pending() && !requestOut_.failed() &&
+        if(!sendingResponse() && !requestOut_.pending() && !requestOut_.failed() &&
            (hasClient_ || (hasStream_ && !streamOut_.pending() && !streamOut_.failed()))) {
             LOGI("TIMING","http_done ms=%u",unsigned(millis()-firstByteMs_));
         }

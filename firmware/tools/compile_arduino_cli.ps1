@@ -10,7 +10,9 @@ param(
     [switch]$Upload,
     [string]$Port = '',
     [ValidateSet('nodemcu-32s','esp32s2')]
-    [string]$Target = 'nodemcu-32s'
+    [string]$Target = 'nodemcu-32s',
+    [switch]$WebFrontend,
+    [ValidateSet(4,8,16,32,48,64)][int]$BufferKiB = 16
 )
 $ErrorActionPreference = 'Stop'
 
@@ -36,10 +38,15 @@ if (Test-Path $sketch) {
 }
 New-Item -ItemType Directory -Force -Path $sketch | Out-Null
 Copy-Item (Join-Path $srcDir '*') $sketch -Recurse -Force
-$generator = Join-Path (Split-Path $firmware -Parent) 'web\tools\build_web.py'
-& python $generator --out $sketch
-if ($LASTEXITCODE -ne 0) { throw 'Web asset build failed' }
-Copy-Item (Join-Path $firmware 'include\Config.h') $sketch -Force
+if ($WebFrontend) {
+    $generator = Join-Path (Split-Path $firmware -Parent) 'web\tools\build_web.py'
+    & python $generator --out $sketch
+    if ($LASTEXITCODE -ne 0) { throw 'Web asset build failed' }
+}
+$config = [IO.File]::ReadAllText((Join-Path $firmware 'include\Config.h'))
+$flags = "#define PROXY_BUFFER_KIB $BufferKiB`n"
+if ($WebFrontend) { $flags += "#define ENABLE_WEB_FRONTEND 1`n" }
+[IO.File]::WriteAllText((Join-Path $sketch 'Config.h'), $flags + $config)
 $secrets = Join-Path $firmware 'include\Secrets.h'
 if (Test-Path $secrets) {
     Copy-Item $secrets $sketch -Force

@@ -139,8 +139,8 @@ class StreamProxy {
     char tokenPath_[24] = {0};
     uint32_t tokenCounter_ = 0;
 
-    // Ring-Speicher einmalig in begin() aus config::kProxyBufferBytes
-    // (4/8/16/32 KB) alloziert - kein zweiter Wachstums-Puffer.
+    // Fester Ring nach Upstream-Connect (4 bis 64 KiB). Im Leerlauf
+    // kann der Speicher vor TLS oder Direktwiedergabe freigegeben werden.
     uint8_t* ringStorage_ = nullptr;
     size_t ringCapacity_ = 0;
     RingBuffer ring_;

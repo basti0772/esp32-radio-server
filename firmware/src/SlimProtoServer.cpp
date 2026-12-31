@@ -336,7 +336,7 @@ int fetchOnce(const streamurl::ParsedUrl& target, bool wantBody, char* headBuf,
 
 void SlimProtoServer::releaseTlsBuffers() {
     // Resolver und Radio Browser laufen nacheinander auf dem loopTask.
-    // fetchOnce bzw. resolveStationStream legen den Puffer bei Bedarf neu an.
+    // fetchOnce legt den Puffer nur bei Bedarf neu an.
     delete[] playlistBuf_;
     playlistBuf_ = nullptr;
     if (proxy_) proxy_->releaseRingStorage();  // nur im Leerlauf
@@ -352,10 +352,6 @@ void SlimProtoServer::begin(uint16_t port) {
     if (fetchHead_ == nullptr) {
         fetchHead_ = new (std::nothrow) char[kFetchHeadBytes]();
     }
-    if (playlistBuf_ == nullptr) {
-        playlistBuf_ =
-            new (std::nothrow) uint8_t[kPlaylistBufferBytes]();
-    }
     // KEINE TLS-Heap-Reserve ab Boot halten (Hardwarebefund
     // 2026-12-14): Eine 49-KB-Dauerreserve lässt für malloc
     // (MALLOC_CAP_DEFAULT) nur ~14 KB in Fragmenten (maxblock ~5 KB)
@@ -363,8 +359,7 @@ void SlimProtoServer::begin(uint16_t port) {
     // CometD-menustatus-Aufbau (Radio konnte sich nicht verbinden).
     // Die Reserve wird nur noch kurz zwischen den Resolver-Hops
     // gehalten (TlsReserveRestore in fetchOnce, s. StreamProxy.h).
-    if (proxy_ != nullptr && fetchHead_ != nullptr &&
-        playlistBuf_ != nullptr) {
+    if (proxy_ != nullptr && fetchHead_ != nullptr) {
         proxy_->begin(config::kProxyPort);  // Etappe 3d.2: interner Proxy
     } else {
         LOGE("PLAY", "Proxy-Allokation fehlgeschlagen (Direktpfad bleibt)");
@@ -564,6 +559,9 @@ bool SlimProtoServer::resolveTargetIp(const streamurl::ParsedUrl& target,
 
 bool SlimProtoServer::dispatchStart(const streamurl::ParsedUrl& target,
                                     char format) {
+    // Direct playback needs neither an idle proxy ring nor a playlist body.
+    // The target has already been copied out of the resolver.
+    releaseTlsBuffers();
     uint8_t ip[4] = {0, 0, 0, 0};
     if (!resolveTargetIp(target, ip)) {
         char msg[128];
@@ -575,14 +573,14 @@ bool SlimProtoServer::dispatchStart(const streamurl::ParsedUrl& target,
     }
     size_t reqLen = 0;
     if (!streamurl::buildHttpRequest(target, config::kStreamUserAgent,
-                                     requestBuf_, sizeof(requestBuf_),
+                                     requestBuffer(), streamurl::kMaxRequest,
                                      reqLen)) {
         playback_.fail("HTTP-Request zu gross", playerror::kRedirect);
         LOGE("PLAY", "HTTP-Request fuer %s zu gross", target.host);
         return false;
     }
     size_t payloadLen = 0;
-    if (!slimproto::buildStreamStartCommand(format, ip, target.port, requestBuf_,
+    if (!slimproto::buildStreamStartCommand(format, ip, target.port, requestBuffer(),
                                             startPayload_, sizeof(startPayload_),
                                             payloadLen)) {
         playback_.fail("strm-s-Frame nicht baubar (Format?)",
@@ -623,21 +621,9 @@ bool SlimProtoServer::resolveStationStream(
         LOGE("PLAY", "%s", playback_.lastError());
         return false;
     }
-    // Playlistpuffer wird vor TLS-Hops freigegeben (s. unten) und ggf.
-    // von fetchOnce neu alloziert; hier beim Einstieg wiederherstellen,
-    // falls ein vorheriger Lauf ihn freigelassen hat. Zuerst eine ggf.
-    // gehaltene TLS-Reserve freigeben, damit diese Allokation nicht
-    // an der Reserve scheitert (Reconnect-Befund 2026-12-14).
+    // Release any old handshake reserve before the next resolution.
     tlsreserve::releaseForTls();
-    if (playlistBuf_ == nullptr) {
-        playlistBuf_ = new (std::nothrow) uint8_t[kPlaylistBufferBytes]();
-    }
-    if (playlistBuf_ == nullptr) {
-        playback_.fail("Kein Speicher fuer Stream-Aufloesung",
-                       playerror::kBuffer);
-        LOGE("PLAY", "%s", playback_.lastError());
-        return false;
-    }
+    // fetchOnce allocates only for actual playlist bodies.
     ResolverSession session;
     if (!session.begin(playback_.station().url)) {
         playback_.fail(session.errorText(), playerror::kInvalidUrl);
@@ -745,6 +731,10 @@ bool SlimProtoServer::resolveStationStream(
             }
             // Koerper stammt aus genau diesem Fetch (fetchOnce liest
             // ihn bei Playlist-Art); bodyLen ist dort begrenzt (<= 8 KB).
+            if (!playlistBuf_ || !bodyLen) {
+                playback_.fail("Leere Playlist", playerror::kFormat);
+                return false;
+            }
             playlistBuf_[bodyLen] = '\0';
             PlaylistEntry entry;
             StreamKind detected = StreamKind::kUnknown;
@@ -823,18 +813,18 @@ bool SlimProtoServer::dispatchProxyStart(char format) {
     uint8_t ipBytes[4] = {ip[0], ip[1], ip[2], ip[3]};
     const String ipStr = ip.toString();
     const int n = std::snprintf(
-        requestBuf_, sizeof(requestBuf_),
+        requestBuffer(), streamurl::kMaxRequest,
         "GET %s HTTP/1.1\r\nHost: %s:%u\r\nUser-Agent: %s\r\n"
         "Connection: close\r\n\r\n",
         proxy_->tokenPath(), ipStr.c_str(),
         static_cast<unsigned>(config::kProxyPort), config::kStreamUserAgent);
-    if (n <= 0 || static_cast<size_t>(n) >= sizeof(requestBuf_)) {
+    if (n <= 0 || static_cast<size_t>(n) >= streamurl::kMaxRequest) {
         playback_.fail("Proxy-Request zu gross", playerror::kProxy);
         return false;
     }
     size_t payloadLen = 0;
     if (!slimproto::buildStreamStartCommand(
-            format, ipBytes, config::kProxyPort, requestBuf_, startPayload_,
+            format, ipBytes, config::kProxyPort, requestBuffer(), startPayload_,
             sizeof(startPayload_), payloadLen)) {
         playback_.fail("strm-s-Frame nicht baubar (Proxy)", playerror::kFormat);
         return false;

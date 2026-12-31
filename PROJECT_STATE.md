@@ -1,4 +1,22 @@
-# WLAN über USB · Teilauftrag 4v
+# Entwicklungsstand ESP32 Radio Server
+
+## 31.12.2026 · Firmware 0.17.1-stage04t
+
+Der Standardbuild enthält die UTF-8-Korrektur für ICY-Titel und
+CometD. Die Bedienung erfolgt am Radio. Der Browser-Installer und
+die WLAN-Einrichtung über USB bleiben verfügbar. Der Streamingpuffer
+bleibt bei 16 KiB. Der ESP32-S2 ist experimentell.
+
+**Bekannte Einschränkung** · Beim Test auf dem klassischen ESP32
+brach die Verbindung nach knapp fünf Stunden erneut ab. Die Ursache
+ist offen. Eine dauerhafte Behebung der Verbindungsprobleme ist
+nicht nachgewiesen. Etappe 4t bleibt in Arbeit.
+
+[Testbericht](docs/TEST_REPORT.md) · [Speichervergleich](docs/MEMORY_USAGE.md)
+
+### Frühere Stände
+
+## Historie · WLAN über USB, früherer Teilauftrag 4v
 Ziel ist die lokale Konfiguration aus GitHub Pages ohne Terminal.
 ## Bestandsaufnahme
 Bestätigt · 4s hat UTF-8/115200, NVS-Profiltest mit 40 s Rückfall,

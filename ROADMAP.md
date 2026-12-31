@@ -408,7 +408,7 @@ erhalten. Softwareprüfung und tatsächliche Darstellung getrennt bewerten.
 
 Commit-Titel `Stage 04j - Show station details and artist on Now Playing`
 
-## Webprojekt 4q–4z · Auftrag vom 19.12.2026
+## Webprojekt 4q–4s · bisherige Arbeiten
 
 4j ist der lokale Ausgangsstand. Für 4k–4p liegen keine eigenständigen
 Etappen vor. 4q folgt auf ausdrücklichen Auftrag, 4f bleibt zurückgestellt.
@@ -452,75 +452,51 @@ Negativtests und Regression der Logitech-Sitzung vor Freischaltung.
 
 Commit-Titel `Stage 04s - Secure HTTP commands and expose player status`
 
-### 4t – Radiofernsteuerung
+## Server mit Bedienung am Radio · ab 30.12.2026
 
-Start, Stopp, entprellte Lautstärke, Senderwechsel, sechs Schnellwahlen,
-Metadaten und Bildfallback anbinden. Mute nur bei Geräteunterstützung.
-Polling 3/15 Sekunden, Timeout und Wiederanlauf. Abgleich mit Bedienung
-am Radio, Offline-Fall und ausgeblendetem Tab.
+Der frühere Webplan ab 4t ist abgelöst. Historische Nummern für
+USB-WLAN und Installer bleiben in den Berichten erhalten. Beide
+Pages-Werkzeuge bleiben unabhängig vom optionalen Gerätefrontend.
 
-Commit-Titel `Stage 04t - Connect playback controls and live metadata`
+### 4t – Firmware verschlanken und Speicher optimieren
 
-### 4u – Senderverwaltung
+Referenz für beide Chips, Frontend standardmäßig aus, RAM optimieren,
+Stack messen, 16/32/48/64 KiB vergleichen. Keine Stackkürzung ohne
+Reserve. Größere Standardkapazität nur bei nachgewiesener Stabilität.
+Abnahme mit automatisierten Tests, S2-Build, Pages- und USB-Prüfung,
+Speichervergleich sowie COM5 nach Sicherung. WLAN, Servererkennung,
+SlimProto, HTTP auf 9000, JSON-RPC, CometD, Menü während Wiedergabe,
+Direktstream, HTTPS, Wechsel, Tasten, Favoriten, Suche und mindestens
+60 Minuten beobachten. Keine neuen Speicherprobleme oder Verschlechterung
+der Kommunikation. Fehlende Nachweise offen ausweisen.
 
-Paginierte Sender, Favoriten, Radio-Browser-Suche, flüchtige Titelhistorie,
-System und Diagnose. Suchschritte begrenzen und veraltete IDs ablehnen.
-Tests für Parallelzugriffe, volle Listen, Ausfälle, HTTPS und Heap.
+Commit-Titel `Stage 04t - Reduce firmware footprint and optimize memory`
 
-Commit-Titel `Stage 04u - Add paged stations favorites search and history`
+### 4u – Verbindungsstabilität verbessern
 
-### 4v – GitHub-Pages-Webseite
+Abbrüche und Antwortzeiten untersuchen. Noch nicht begonnen.
 
-Teilauftrag vom 30.12.2026 · Auf Nutzerwunsch WLAN über USB, Terminal
-und Veröffentlichung vorgezogen. 4t, 4u und übrige 4v-Ziele bleiben offen.
+### 4v – Dynamische Ringpuffer und PSRAM-Unterstützung
 
-Projektübersicht, Hardware, Installation, WLAN, gemeinsame Radioansicht,
-Terminal und Dokumentationslinks in einer lokal getesteten Pages-Ausgabe.
-Nur eingegebene Ziele, Verbindungsprobe, HTTPS-/LAN-Grenzen, Direktlink.
-Browserdokumentation neu prüfen, Kompatibilitätsmatrix erstellen.
+Speicherstrategie für unterschiedliche Boards einschließlich WROVER prüfen.
 
-Commit-Titel `Stage 04v - Prepare the shared GitHub Pages interface`
+### 4w – Automatische Wiedergabewiederherstellung
 
-### 4w – Firmware-Build und Web-Flasher
+Wiedergabe nach Ausfällen kontrolliert wiederaufnehmen.
 
-30.12.2026 · Nutzerauftrag für die Veröffentlichung des Installers
-mittels GitHub Actions und Pages. Weitere Etappen bleiben offen.
+### 4x – Vollständiger Radiofunktionstest
 
-Saubere, versionierte Firmware aus öffentlichen Quellen erzeugen.
-Manifest aus Builddaten, Offset- und Partitionsprüfung, ESP Web Tools,
-Versionswahl, Fortschritt, Fehler, BOOT/RESET und Treiberhilfe.
-Erhalt von NVS bei kompatiblen Updates und explizite Löschbestätigung
-prüfen. Keine Veröffentlichung.
+Bedienung und Wiedergabe am Originalgerät prüfen.
 
-Commit-Titel `Stage 04w - Prepare verified browser installation artifacts`
+### 4y – 24-Stunden-Dauertest
 
-### 4x – USB-SCPI und WLAN-Assistent
+Langzeitstabilität mit Speicher- und Verbindungsprotokoll prüfen.
 
-Web Serial 115200, exklusiver Portzugriff, Logfilter, Terminal,
-WLAN-Validierung, PENDING, Neustart nach Bestätigung, Wiederverbinden,
-Profilprüfung, IP und lokaler Link. Test mit synthetischen Geheimnissen
-und Abbruchfällen ohne Protokollierung.
+## Etappe 5 – Erweiterung der direkt am Radio verfügbaren Funktionen
 
-Commit-Titel `Stage 04x - Add USB terminal and WiFi setup wizard`
+Zusätzliche Bedienfunktionen am Gerät planen.
 
-### 4y – GitHub Actions
-
-Versionen und Abhängigkeiten fixieren. Tests, Assets, Firmware,
-Speicherbericht, Manifest, Prüfsummen, Releases und Pages vorbereiten.
-Nur Release-Tag oder manueller Auslöser für Veröffentlichung. Keine
-bestehenden Releases überschreiben. Berechtigungen und Trockenlauf prüfen.
-
-Commit-Titel `Stage 04y - Prepare reproducible CI and release workflows`
-
-### 4z – Integration und Optimierung
-
-Lokale und Pages-Variante am Desktop und Smartphone testen, Installations-
-und Updatepfade prüfen. Speicher und Antwortzeiten optimieren. Direkt-
-und HTTPS-Wiedergabe, parallele Browser, CometD, Suche, Favoriten, Tasten,
-WLAN-Reconnect und Fragmentierung gegen 4q vergleichen. Offene Tests
-benennen, Dokumentation und Release-Kandidaten lokal fertigstellen.
-
-Commit-Titel `Stage 04z - Validate and optimize the integrated web release`
+## Historische Planung · durch den obigen Ablauf ersetzt
 
 ## Etappe 4f – Stabilität und Gerätetest (zurückgestellt)
 
@@ -548,7 +524,7 @@ Steuerung.
 
 ---
 
-## Etappe 5 – Internetradio-Wiedergabe
+## Früheres Ziel 5 – Internetradio-Wiedergabe
 
 **Ziel:** Das Radio spielt einen vom eigenen Server vermittelten
 Internetradio-Stream ab (Direct Streaming).

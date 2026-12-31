@@ -1,5 +1,21 @@
 # STATUS
 
+## 31.12.2026 · Firmware 0.17.1-stage04t
+
+Der Standardbuild enthält die UTF-8-Korrektur für ICY-Titel und
+CometD. Die Bedienung erfolgt am Radio. Der Browser-Installer und
+die WLAN-Einrichtung über USB bleiben verfügbar. Der Streamingpuffer
+bleibt bei 16 KiB. Der ESP32-S2 ist experimentell.
+
+**Bekannte Einschränkung** · Beim Test auf dem klassischen ESP32
+brach die Verbindung nach knapp fünf Stunden erneut ab. Die Ursache
+ist offen. Eine dauerhafte Behebung der Verbindungsprobleme ist
+nicht nachgewiesen. Etappe 4t bleibt in Arbeit.
+
+[Testbericht](docs/TEST_REPORT.md) · [Speichervergleich](docs/MEMORY_USAGE.md)
+
+### Frühere Stände
+
 30.12.2026 · Teilauftrag 4v · 0.16.0-usb. Bestätigt · WLAN-Dialog
 in docs/, beide Builds und S2-Profiltest erfolgreich. S2-Wiederöffnung
 über USB und WLAN-Wiederverbindung bleiben unsicher. Siehe

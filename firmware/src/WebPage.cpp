@@ -1,3 +1,7 @@
+#ifdef ARDUINO
+#include "Config.h"
+#endif
+#if !defined(ARDUINO) || ENABLE_WEB_FRONTEND
 #include "WebPage.h"
 
 #include <cstdio>
@@ -329,3 +333,5 @@ void buildWebPageTo(const WebStatus& st, PageSink& page) {
 
     page.write("</body>\n</html>\n");
 }
+
+#endif

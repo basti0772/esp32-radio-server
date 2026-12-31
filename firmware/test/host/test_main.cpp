@@ -498,6 +498,11 @@ void testHeloStatSession() {
 }
 
 void testCometd() {
+    CHECK(cometd::jsonEscape("A\xC3") == "A?");
+    CHECK(cometd::jsonEscape("\x80\"B") == "?\\\"B");
+    CHECK(cometd::jsonEscape("\xED\xA0\x80") == "???");
+    CHECK(cometd::jsonEscape("\xC3\xA4\xE2\x82\xAC\xF0\x9F\x8E\xB5") ==
+          "\xC3\xA4\xE2\x82\xAC\xF0\x9F\x8E\xB5");
     const std::string handshakeBody =
         "{\"channel\":\"/meta/handshake\",\"id\":\"7\","
         "\"ext\":{\"mac\":\"02:00:00:00:00:01\"}}";
@@ -2016,6 +2021,31 @@ void testStreamResolver() {
 }
 
 void testStreamProxyCore() {
+    for (size_t kib : {16, 32, 48, 64}) {
+        const size_t cap = kib * 1024;
+        std::vector<uint8_t> backing(cap), input(2 * cap);
+        for (size_t i = 0; i < input.size(); ++i) input[i] = uint8_t(i % 251);
+        RingBuffer q;
+        const uint8_t* span = nullptr;
+        CHECK(q.front(span, 1024) == 0 && !span);
+        q.attach(backing.data(), cap);
+        CHECK(q.push(input.data(), cap - 17));
+        q.consume(cap - 101);
+        CHECK(q.push(input.data() + cap - 17, cap - 84));
+        CHECK(q.size() == cap && !q.push(input.data(), 1));
+        size_t pos = cap - 101;
+        while (q.size()) {
+            const size_t n = q.front(span, 1024);
+            CHECK(n && n <= 1024 && n <= q.size());
+            if (!n) break;
+            CHECK(std::memcmp(input.data() + pos, span, n) == 0);
+            const size_t sent = n > 369 ? 369 : n;
+            pos += sent;
+            q.consume(sent);
+        }
+        CHECK(pos == 2 * cap - 101 && !q.front(span, 1024) && !span);
+    }
+
     // RingBuffer: Wrap, Voll/Leer/Unter-/Ueberlauf-Zaehler.
     uint8_t storage[8] = {0};
     RingBuffer ring(storage, sizeof(storage));
@@ -2188,6 +2218,31 @@ void testStreamProxyCore() {
             reinterpret_cast<const uint8_t*>("StreamTitle='A - B';x"),
             21, titleOnly, sizeof(titleOnly)));
         CHECK_STREQ(titleOnly, "A - B");
+    }
+    // Reproduce a title truncated in a multibyte character, including
+    // the second normalization in splitArtistTitle and the CometD push.
+    for (const char* glyph : {"\xC3\xA4", "\xE2\x82\xAC", "\xF0\x9F\x8E\xB5", "\xE4"}) {
+        const std::string encoded = std::strlen(glyph) == 1 ? "\xC3\xA4" : glyph;
+        for (size_t room = 0; room <= encoded.size(); ++room) {
+            std::string prefix(icy::kMaxTitle - 1 - room, 'A');
+            std::string expected = prefix + (room == encoded.size() ? encoded : "");
+            std::string meta = "StreamTitle='" + prefix + glyph + "Z';";
+            meta.resize((meta.size() + 15) / 16 * 16, '\0');
+            std::string frame = "X";
+            frame += char(meta.size() / 16);
+            frame += meta;
+            icy::Filter filter(1, icy::Filter::Mode::kPassThrough);
+            uint8_t bytes[256]{};
+            auto result = filter.feed(reinterpret_cast<const uint8_t*>(frame.data()),
+                                      frame.size(), bytes, sizeof(bytes));
+            CHECK(result.produced == frame.size());
+            CHECK(std::memcmp(bytes, frame.data(), frame.size()) == 0);
+            CHECK(expected == filter.title());
+            auto data = cometd::buildPlayerStatusData(true, 1, true, filter.title(),
+                true, "Radio", true, "1.00000", false, "Station", false, "", "");
+            auto event = cometd::buildSlimDataEvent("/test", "1", data);
+            CHECK(event.find("\"current_title\":\"" + expected + "\"") != std::string::npos);
+        }
     }
 }
 

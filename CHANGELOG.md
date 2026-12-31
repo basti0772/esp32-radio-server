@@ -1,4 +1,28 @@
 # CHANGELOG
+
+## 2026-12-31 · 4t · 0.17.1-stage04t
+
+- ICY-Text endet bei Größenbegrenzung an einer Zeichengrenze. Auch
+  nach Konvertierung einzelner Latin-1-Bytes bleiben UTF-8-Zeichen ganz.
+- CometD ersetzt ungültige Bytes in JSON-Textfeldern durch Fragezeichen.
+  Audio, ICY-Durchleitung und WLAN-Verhalten bleiben unverändert.
+- Regressionstests für Titel, Sonderzeichen und CometD ergänzt.
+
+## 2026-12-31 · 4t · Wiederholungsmessung
+
+- Trennungsgründe im lokalen USB-Messskript ergänzt. Direktlauf und
+  erfolgreichen einstündigen HTTPS-Wiederholungslauf dokumentiert.
+
+## 2026-12-30 · 4t · 0.17.0-stage04t
+
+- Gerätefrontend und Bedien-API im Standardbuild deaktiviert, optional
+  baubar. Pages-Installer baut ohne eingebettete Webdateien.
+- Weniger statischer RAM für Senderstatus und SlimProto. Playlistpuffer
+  erst bei Bedarf. HTTP-Body und Proxy-Daten mit weniger Kopien.
+- USB-Speichermessung, lokales Messskript und Ringtests bis 64 KiB.
+  Standard 16 KiB und loopTask 32 KiB beibehalten.
+- Roadmap auf Bedienung direkt am Radio ausgerichtet.
+
 ## 2026-12-30 · Teilauftrag 4v · 0.16.0-usb
 
 - Hinzugefügt · GitHub Pages in docs/, USB-WLAN-Dialog, Diagnose,

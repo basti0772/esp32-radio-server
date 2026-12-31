@@ -68,7 +68,6 @@ def build(cli, dest, version, chip, tmp, existing):
         (sketch/APP).write_text('#include "main_impl.h"\n')
         shutil.copy(ROOT/'firmware/include/Config.h',sketch)
         (sketch/'Secrets.example.h').write_text('namespace secrets { constexpr char kWifiSsid[]=""; constexpr char kWifiPassword[]=""; }\n')
-        subprocess.run(['python', ROOT/'web/tools/build_web.py','--out',sketch],check=True)
     args = [cli,'compile','--fqbn','esp32:esp32:'+TARGETS[chip][0],
             '--build-property','build.partitions=min_spiffs','--build-property','upload.maximum_size=1966080',
             '--output-dir',folder]

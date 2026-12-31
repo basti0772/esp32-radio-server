@@ -1783,3 +1783,186 @@ der lokalen Sicherung des klassischen ESP32 stimmen überein. 35 Python-
 und je 2.553 C++-Prüfungen bestanden. 9 Node-Tests bestanden, davon vier
 simulierte Installer-Tests mit Chip-, Größen-, Layout- und Hashfehlern.
 Offen · Echter Browser-Schreibtest, S2-Bootloader und Löschvorgang.
+
+## 33 · 4t · 30.12.2026
+
+**Referenz und Vorversuch** · ESP32-D0WDQ6 Rev. 1 an COM5.
+Vor dem ersten Schreiben 4194304 Byte lokal unter captures/raw gesichert.
+Aktive App0 mit 0.16.0-usb und identische min_spiffs-Tabelle geprüft.
+Nur App ab 0x10000 geschrieben. Während der Sicherung bis zum ersten
+Flash blieb der ESP32 im Bootloader. In dieser Zeit war er als Server
+nicht verfügbar. Das erklärt diese geplante Trennung. Ein früherer
+Uptime-Rücksprung der Referenz beim Wechsel zum HTTPS-Sender bleibt
+ungeklärt. Keine Änderung der Logitech-Firmware.
+
+Erster 4t-Build vor der Freigabe des inaktiven Rings beim Direktstart.
+WLAN SAVED, Radio gekoppelt, 18 Sender, Favoritenliste, Lautstärke 25
+und Ausgangssender per USB verglichen. 90 s USB-Probelauf mit steigenden
+STMt- und TX-Zählern. HTTP-Proxy TX 1010256 Byte, HTTPS-Proxy TX 2426463
+Byte, Direktpfad 0,0. Radio Browser nach Stop mit öffentlichem Begriff
+MDR, zehn Treffer. Stackspitze nach HTTPS 13460, nach Suche 14980 Byte.
+
+Je zwölf PC-Anfragen mit Keep-Alive, 350 ms Pause, leeres Array an
+/cometd ohne Übernahme der Radiositzung und serverstatus an /jsonrpc.js.
+Antworten 200, JSON lesbar. Median / Maximum in ms, jeweils HTTPS aktiv.
+
+| Lauf | CometD | JSON-RPC |
+|---|---:|---:|
+| 0.16 | 38,35 / 375,9 | 16,3 / 34,5 |
+| 4t Vorversuch | 15,15 / 1818 | 18,4 / 169,1 |
+| Wiederholung | 15,2 / 42,8 | 15,25 / 41,1 |
+
+In der Wiederholung 26 serverseitige http_done-Ereignisse einschließlich
+GET / und /api/status (beide 404), maximal 5 ms. Die Ursache des ersten
+Ausreißers ist unbelegt. Die Messung schließt Verbindungsaufbau ein und
+ersetzt keinen echten Menüaufruf. Kein Nachweis eines Protokollfehlers
+oder Radiodefekts.
+
+**Build und automatisierte Prüfungen** · 35 Python-Tests
+(tests/run_tests.py), 9 Node-Tests (tests/flash.test.mjs und
+tests/usb.test.mjs) und C++ je 3471 Prüfungen mit und ohne -S2 bestanden.
+Ringtest mit 16/32/48/64 KiB, Überlauf, Umbruch und Teilschreiben.
+Optionale ESP32-Webvariante 1333255 / 87196 Byte, nur Build.
+Öffentlicher Build über web/installer/build.py aus temporärer Kopie
+ohne Secrets.h. ESP32 1316783, S2 1294892 Byte. Manifestversion
+0.17.0-stage04t und Länge sowie SHA-256 aller acht Teile geprüft.
+Kein Deployment, kein Browser-Schreibtest der neuen Version. Für S2
+nur Softwaretests und Build. PlatformIO nicht ausgeführt.
+
+**Größere Ringe am Gerät** · In getrennten App-Builds je Direktstart
+des Ausgangssenders, HTTP-Proxy, Rückstellung AUTO, Wechsel auf einen
+Sender mit HTTPS-Redirect und zurück zum Direktstream. PROXY wirkt ab
+Start. Modus und Auswahl abschließend kontrollieren. Messungen nach
+je zwölf Anfragen wie oben. Maxima sind Einzelwerte, keine Perzentile.
+
+| Soll KiB | Pfad | Ist KiB | TX Byte | CometD Median / max ms | JSON-RPC Median / max ms | http_done max ms |
+|---|---|---:|---:|---:|---:|---:|
+| 32 | HTTP | 32 | 629668 | 15,1 / 230,6 | 16,4 / 32,5 | 5 |
+| 32 | HTTPS | 16 | 329084 | 14,1 / 1903,7 | 17,55 / 53,7 | 5 |
+| 48 | HTTP | 48 | 629652 | 17,8 / 179,1 | 18,1 / 43,5 | 5 |
+| 48 | HTTPS | 16 | 333268 | 20,75 / 1348,7 | 16,95 / 41,4 | 10 |
+| 64 | HTTP | unbekannt | offen | Neustart | offen | offen |
+
+32 und 48 meldeten PLAYING, CONN 1 und RECON 0 nach den Abfragen.
+Bei 48 war eine frühere Statuszeile unlesbar. 64 direkt PLAYING bei
+31 s, nach HTTP-Proxystart IDLE ohne IP, später Uptime 17 s, AUTO
+wiederhergestellt. Neustart bestätigt, Ursache ohne Backtrace offen.
+Kein weiterer 64-KiB-Versuch, kein HTTPS-Nachweis für diese Variante.
+
+**Finale Standardvariante 16 KiB** · Flash-Hash bestätigt, SYST:BUILD?
+0,16384. Nach einer abweichenden seriellen Auswahlantwort stoppte das
+Testskript vorsichtshalber. Die erneute Abfrage bestätigte den
+Ausgangssender. WLAN SAVED, 18 Sender, Favoritenliste und Lautstärke
+wie vor dem Test. Radio wieder verbunden, Direktstream PLAYING,
+Ring 0, TX 0. Anschließend HTTP-Proxy und HTTPS mit jeweils 16 KiB.
+
+| Pfad | TX Byte | CometD Median / max ms | JSON-RPC Median / max ms | http_done max ms |
+|---|---:|---:|---:|---:|
+| HTTP | 625344 | 20,35 / 90,1 | 17,95 / 43,8 | 5 |
+| HTTPS | 331868 | 16,85 / 1647,2 | 22,85 / 59,0 | 5 |
+
+Beide Serien mit jeweils 26 http_done-Meldungen. Messbeginn des ESP32
+ist das Lesen der ersten Bytes in pollRequestClient. Wartezeit vor diesem
+Zeitpunkt ist darin nicht enthalten. Die höhere maximale PC-Latenz
+nach dem HTTPS-Wechsel bleibt offen. Gleichwertige Antwortzeiten sind
+damit nicht abschließend belegt. Keine Änderungen aus 4u.
+
+**HTTPS-Dauerlauf auf COM5, Standardbuild** · 30.12.2026 ca. 18:20:53
+bis 19:21:31 Ortszeit aus Dateiende und relativer Stoppuhr. 3637,9 s
+beobachtet, 233 USB-Stichproben und 727 Sitzungsberichte. 527 aufeinander
+folgende STMt-Fortschrittswerte über 2812,867 s (46 min 53 s gerundet).
+Größter Abstand 5987 ms, kein Rücksprung bis zum letzten Fortschritt.
+
+| Ortszeit ca. | Befund |
+|---|---|
+| 19:07:50 | Letztes STMt mit Fortschritt |
+| 19:07:51 | PLAYING, TX 45514892, Heap 83356 Byte |
+| 19:08:07 | Noch PLAYING, TX nur 7000 Byte mehr, Heap 63176 Byte |
+| 19:08:13 | Einziger gemeldeter loop_gap, 711 ms |
+| 19:08:22 | IDLE, Player getrennt, kein ESP-Neustart |
+| 19:14:58 | HTTP-Aktivität kehrt zurück |
+| 19:21:31 | Verbunden, weiterhin IDLE |
+
+Genau ein gezählter SlimProto-Abbruch im Messfenster. 24 http_done
+zwischen 3 und 18 ms, keine erfassten http_failed. Letztes http_done
+rund 106 s vor letztem Fortschritt. Die alte Messskriptfassung protokollierte
+keinen Trennungsgrund. Weder ein Radiofehler, ein fehlerhaftes Telegramm
+noch ein konkreter WLAN- oder Speicherfehler ist bewiesen. Die Schleifenpause
+liegt zeitlich nach dem Fortschrittsende. Dauerlauf für 60 Minuten
+durchgehende HTTPS-Wiedergabe **nicht bestanden**. Für eine Wiederholung
+erfasst das Messskript zusätzlich feste Trennungsgründe, WLAN- und
+DSCO-Codes, Proxy-Stau und SlimProto-Empfangspausen.
+
+**Wiederholung direkt** · Nach ESP-Neustart waren mehrere WLAN-Versuche
+nötig. Am 30.12. um 22:50:55 meldete der ESP32 Connected. Der ursprüngliche
+Sender spielte direkt. 193 USB-Stichproben PLAYING, 571 STMt-Meldungen
+über 3022,561 s (50 min 23 s gerundet), größte Lücke 5912 ms. Keine
+SlimProto-Trennung, keine Zeitrücksprünge. 9 http_done zu je 10 ms.
+Interner Heap 137668–140000 Byte frei, Minimum 111040, größter Block
+77812 Byte. Stackreserve 25192 Byte. Kapazität und TX erwartungsgemäß 0.
+Messung für den gewünschten Senderwechsel vorzeitig beendet.
+Anschließend Ziel per PLAY:URL:RES? als HTTPS bestätigt, TX von
+208677 auf 296882 Byte und 16384 Byte Ring, RECON 0.
+
+**HTTPS-Wiederholung 30./31.12.2026 bis 00:43:02 Ortszeit** ·
+Standardbuild nach Wechsel vom Direktstream. 683 STMt-Meldungen über
+3627,502 s ohne Rücksprung, längster Abstand 6024 ms. Alle 233 Stichproben
+verbunden und PLAYING, TX jedes Mal gestiegen, RECON 0. 727 Sitzungsberichte
+ohne gezählte Trennung. 37 http_done in 9–21 ms. Keine erfassten
+Fehler- oder Timeout-Ereignisse. Abschluss per SCPI mit HTTPS-Ziel,
+TX 58788009 Byte, 18 Sender, Favoriten unverändert, Lautstärke 1
+unverändert gelassen. **60-Minuten-Fortschrittstest bestanden.**
+Das belegt Gerätefortschritt und Datentransfer. Hörkontrolle und
+Identität einzelner Menüabfragen sind daraus nicht ableitbar.
+
+Offen bleiben der frühere Ausfall, der Vergleich der Ende-zu-Ende-Latenz
+nach Wechsel, physische Stationstasten, Favoriten und Menünavigation
+während Wiedergabe sowie der echte Browser-Schreibtest für 4t.
+
+## 34 · 31.12.2026 · 4t · UTF-8-Korrektur auf COM5
+
+Vorheriger Lauf 0.17.0, letzte Fortschrittsmeldung 02:45:56, um
+02:46:12 Abbruch nach 3000 ms SlimProto-Senderückstau. Laut Nutzer
+Radio ohne DHCP-Eintrag, Funksymbol rot, Eingaben noch möglich.
+Keine Aufzeichnung des tatsächlichen Nachrichteninhalts. Kein Beleg
+für einen kausalen Zusammenhang mit dem nachstehenden Textfehler.
+
+Mit synthetischen ICY-Metadaten im Durchleitungsmodus reproduziert.
+Bei 94 ASCII-Bytes und folgendem ä blieb vor dem Fix das erste Byte
+des Umlauts im 96-Byte-Feld stehen. Striktes UTF-8-Dekodieren der
+CometD-Meldung scheiterte. 14 von 3531 Prüfungen im Vorversuch
+fehlgeschlagen. Korrektur und zusätzliche JSON-Tests ergeben auf beiden
+Zielen je 3535 bestandene C++-Prüfungen. Unabhängiger Python-Decoder
+bestätigte alle 420 synthetischen Ereignisse, jeweils 0 bis 104
+ASCII-Präfixbytes mit nachfolgendem Zwei-, Drei- oder Vierbytezeichen
+bzw. Latin-1. UTF-8, JSON und erwarteter vollständiger Präfix geprüft.
+Keine Testpakete an das Radio gesendet. 35 Python- und 9 Node-Tests grün.
+
+Lokale Builds mit Core 4.0.0, min_spiffs, Frontend aus, Ring 16 KiB.
+ESP32 1316995 Byte Sketch, 86956 Byte statischer RAM. S2 1295076
+bzw. 113948 Byte, nur Build. Auf COM5 ESP32-D0WDQ6, vollständige
+4-MiB-Sicherung lokal, Layout und aktive App0 geprüft. Nur App0 ab
+0x10000 geschrieben, Hash bestätigt. USB meldete 0.17.1-stage04t,
+SAVED, 18 Sender. Logitech-Firmware unverändert. Hörtest und
+Langzeitnachweis der neuen Version offen.
+
+Nach dem Flash zunächst kein IP-Bezug trotz sichtbarem Zielnetz.
+Nach erneutem ESP32-Start und automatischem Verbindungsversuch WLAN
+verbunden, IP bestätigt. JSON-RPC serverstatus an Port 9000 lieferte
+HTTP 200 mit gültigem UTF-8 und JSON. Um 08:41 Uhr kein Player verbunden.
+Passiver USB-Logger wieder aktiv. Kein Eingriff am Router oder Radio.
+
+**Nachtrag zum Gerätetest mit 0.17.1** · Vom Wiedergabestart um
+08:46:18 bis zum letzten Fortschritt um 13:41:14 vergingen knapp
+fünf Stunden. 3342 Fortschrittsmeldungen, größte Lücke 6,38 s.
+CometD trennte sich um 13:41:38. Der ESP32 beendete um 13:41:46
+nach 30 Sekunden ohne SlimProto-Empfang die Sitzung. Der ESP32
+meldete weiter WLAN. Das Radio war laut Rückmeldung nicht mehr in
+der DHCP-Liste. Die Ursache ist ungeklärt.
+
+**Öffentlicher Build 0.17.1-stage04t** · Getrennte Kopie ohne Secrets.h,
+leere WLAN-Vorgaben, Core 4.0.0. ESP32 1316979 Byte Sketch und 86956 Byte
+statischer RAM, ESP32-S2 1295060 bzw. 113948 Byte. Manifestversion,
+Längen und SHA-256 aller acht Firmwareteile lokal geprüft. 35 Python-,
+9 Node- und je 3535 C++-Prüfungen bestanden. S2-Gerätetest für diese
+Version und die Klärung des Verbindungsabbruchs bleiben offen.

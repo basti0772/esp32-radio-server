@@ -1,10 +1,10 @@
 #pragma once
 
 // Kleiner HTTP-Server auf Port 9000 (Etappen 3a/3b):
-//  - GET / und statische Demo-Ressourcen, keine GET-Steuerung.
+//  - Optional: GET / und statische Demo-Ressourcen, keine GET-Steuerung.
 //  - POST /cometd      -> Bayeux-Handshake/Connect/Subscribe + Slim-Stubs
 //  - POST /jsonrpc.js  -> nur serverstatus (sonst leeres Ergebnis)
-//  - GET /api/status und POST /api/scpi nach USB-Kopplung
+//  - Optional: GET /api/status und POST /api/scpi nach USB-Kopplung
 //
 // Zwei Client-Slots wie bei LMS (Versuch 3, docs/PROTOCOL.md §10):
 //  - Anfrage-Slot: Handshake, slim/subscribe, JSON-RPC (kurzlebig).
@@ -22,7 +22,10 @@
 
 #include "PlayerSession.h"
 #include "SlimProtoServer.h"
+#include "Config.h"
+#if ENABLE_WEB_FRONTEND
 #include "WebResponse.h"
+#endif
 
 class HttpServer {
    public:
@@ -34,7 +37,11 @@ class HttpServer {
     void setBrowser(rb::RadioBrowserClient* browser) { browser_ = browser; }
     void setStationSaver(bool (*save)()) { saveStations_=save; }
     uint32_t requestCount() const { return requestCount_; }
+#if ENABLE_WEB_FRONTEND
     bool sendingResponse() const { return asset_.head!=0; }
+#else
+    bool sendingResponse() const { return false; }
+#endif
 
    private:
     struct CometdOutcome {
@@ -57,11 +64,15 @@ class HttpServer {
     // abort() fuehren, sondern degradieren zu Verbindungsabbruch.
     void processRequestImpl();
     IPAddress cometPeer_;
+#if ENABLE_WEB_FRONTEND
+    web::Response asset_;
     std::string webStatus();
     void webReply(int code,const std::string& data="",bool cors=false,bool json=false);
+#else
+    void webReply(int code);
+#endif
     void respond(int code, const char* contentType, const std::string& body);
     void respondSimple(int code, const char* text);
-    web::Response asset_;
     // Einen nicht-leeren Datenblock als einen HTTP-Chunk schreiben
     // (Groessenzeile + Daten + CRLF), Puffer nur bei Rueckstau.
     void writeChunkData(WiFiClient& client, const char* data, size_t len);

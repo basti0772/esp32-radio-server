@@ -1,12 +1,39 @@
-# SCPI_COMMANDS – Serielle Diagnoseschnittstelle (Etappen 3b–4d)
+# SCPI_COMMANDS – Serielle Diagnoseschnittstelle (bis Etappe 4t)
 
-Stand: 2026-12-19. Umsetzung: `firmware/src/ScpiCommands.{h,cpp}`
+Stand: 2026-12-30. Umsetzung: `firmware/src/ScpiCommands.{h,cpp}`
 (reiner Parser), Zeilenpump in `firmware/src/main.cpp` (`pollScpi()`).
 Die Schnittstelle läuft auf derselben seriellen Schnittstelle wie die
 System-Logs (115200 Baud). Antworten sind Klartextzeilen (LF).
 Ab 0.16.0-usb ist die SSID lokal abfragbar. Passwörter werden nie ausgegeben.
 
+## Speicherdiagnose ab 4t
+
+Direkt über USB, alle Größen in Byte. Die vier neuen Abfragen laufen im
+loopTask und sind unabhängig vom optionalen Webfrontend. Das eingeschränkte
+Pages-Terminal hat eine eigene Positivliste. Für die Vollmessung einen
+seriellen Client verwenden und die Browser-Verbindung vorher trennen.
+
+| Abfrage | Antwort |
+|---|---|
+| `SYST:STACK?` | Reserviert, minimal freier Stack, bisheriger Spitzenverbrauch des loopTask |
+| `SYST:PSRAM?` | Erkannte Gesamtkapazität, frei. 0,0 bei fehlendem oder deaktiviertem PSRAM |
+| `SYST:HEAP:DEFAULT?` | Frei, Minimum, größter Block für MALLOC_CAP_DEFAULT |
+| `SYST:BUILD?` | Frontend (0 oder 1), nominelle Ringgröße |
+| `SYST:HEAP?` | Bisherige ESP-Heapwerte, frei, Minimum und größter Block |
+| `PLAY:BUF?` | Belegt, effektive Kapazität. Direkt 0,0. Fallback nach TLS möglich |
+
+`tools/measure_memory.ps1 -Port COM5 -Seconds 3600` schreibt lokale
+Messwerte nach captures/raw. Zeitbasis in Millisekunden ab Messbeginn.
+Nur sample enthält alle Spalten. progress enthält elapsed und rx_low,
+session die Anzahl Discovery-Anfragen, Trennungen und HTTP-Anfragen.
+Zeitereignisse enthalten die jeweilige Dauer in Millisekunden.
+timeout markiert eine fehlende Antwort. Drei aufeinanderfolgende
+Zeitüberschreitungen beenden den Lauf.
+
 ## Webzugriff ab 4s
+
+Ab 4t entfalten Kopplung und Freigabe nur im optionalen Frontend-Build
+eine Wirkung im LAN. Die USB-Befehle zur Schlüsselverwaltung bleiben erhalten.
 
 **Bestätigt im Code** · Nur am lokalen USB-Port, 115200 Baud, LF.
 Verlauf, Echo und Aufzeichnung ausschalten. `WEB:PAIR` bei verbundenem

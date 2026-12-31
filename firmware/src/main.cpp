@@ -14,6 +14,7 @@
 #include <string>
 
 #include "Config.h"
+#include <esp_heap_caps.h>
 #include "DiscoveryServer.h"
 #include "HttpServer.h"
 #include "Logger.h"
@@ -275,6 +276,7 @@ void dispatchScpi(const char* line, ScpiResult& result) {
     scpiHandler.handle(line,buildScpiStatus(),result);
 }
 
+#if ENABLE_WEB_FRONTEND
 struct PendingWeb {
     ScpiAction action=ScpiAction::kNone;
     uint8_t volume=0;
@@ -291,6 +293,7 @@ void runPendingWeb() {
     executeScpiAction(result);
 }
 
+#endif
 // USB only. Encode arbitrary names so they cannot inject protocol lines.
 void printName(const char* name) {
     char hex[65]{};
@@ -300,7 +303,19 @@ void printName(const char* name) {
 }
 bool usbWifi(const char* cmd) {
     static bool scanning=false;
-    if (!strcasecmp(cmd,"NET:SSID?")) {
+    if (!strcasecmp(cmd,"SYST:STACK?")) {
+        const unsigned total = getArduinoLoopTaskStackSize();
+        const unsigned reserve = uxTaskGetStackHighWaterMark(nullptr);
+        Serial.printf("%u,%u,%u\r\n", total, reserve, total - reserve);
+    } else if (!strcasecmp(cmd,"SYST:PSRAM?")) {
+        Serial.printf("%u,%u\r\n", unsigned(ESP.getPsramSize()), unsigned(ESP.getFreePsram()));
+    } else if (!strcasecmp(cmd,"SYST:HEAP:DEFAULT?")) {
+        Serial.printf("%u,%u,%u\r\n", unsigned(heap_caps_get_free_size(MALLOC_CAP_DEFAULT)),
+                      unsigned(heap_caps_get_minimum_free_size(MALLOC_CAP_DEFAULT)),
+                      unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT)));
+    } else if (!strcasecmp(cmd,"SYST:BUILD?")) {
+        Serial.printf("%u,%u\r\n", unsigned(ENABLE_WEB_FRONTEND), unsigned(config::kProxyBufferBytes));
+    } else if (!strcasecmp(cmd,"NET:SSID?")) {
         Serial.print("SSID,");
         printName(wifi.configured());
     } else if (!strcasecmp(cmd,"NET:MAC?")) {
@@ -455,6 +470,7 @@ bool readOwnMac(uint8_t mac[6]) {
 
 }  // namespace
 
+#if ENABLE_WEB_FRONTEND
 int api::dispatch(const std::string& line,std::string& reply) {
     std::string id;
     int code=api::command(line,id);
@@ -474,6 +490,7 @@ int api::dispatch(const std::string& line,std::string& reply) {
     return 200;
 }
 
+#endif
 void setup() {
     Logger::begin(config::kSerialBaud,
                   static_cast<LogLevel>(config::kDefaultLogLevel));
@@ -490,7 +507,9 @@ void setup() {
          static_cast<unsigned>(getArduinoLoopTaskStackSize()));
 
     beginWifi();
+#if ENABLE_WEB_FRONTEND
     api::access.load();
+#endif
 
     uint8_t mac[6] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x01};
     if (readOwnMac(mac)) {
@@ -542,7 +561,9 @@ void loop() {
     discoveryServer.poll();
     slimprotoServer.poll();
     httpServer.poll();
+#if ENABLE_WEB_FRONTEND
     if(!httpServer.sendingResponse()) runPendingWeb();
+#endif
     pollScpi();
     maybeSaveStations();  // Aenderungen an Favoriten/MRU/Sendern persistieren
 

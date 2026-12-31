@@ -1,38 +1,10 @@
 #include "IcyMetadata.h"
+#include "Utf8.h"
 
 #include <cstring>
 
 namespace icy {
 namespace {
-
-bool isContinuation(uint8_t c) { return (c & 0xC0) == 0x80; }
-
-// Laenge einer gueltigen UTF-8-Sequenz ab data[0], sonst 0.
-size_t utf8SequenceLen(const uint8_t* data, size_t len) {
-    if (len == 0) return 0;
-    const uint8_t lead = data[0];
-    if (lead >= 0xC2 && lead <= 0xDF) {
-        return (len >= 2 && isContinuation(data[1])) ? 2 : 0;
-    }
-    if (lead >= 0xE0 && lead <= 0xEF) {
-        if (len < 3 || !isContinuation(data[1]) || !isContinuation(data[2])) {
-            return 0;
-        }
-        if (lead == 0xE0 && data[1] < 0xA0) return 0;   // overlong
-        if (lead == 0xED && data[1] > 0x9F) return 0;   // Surrogat
-        return 3;
-    }
-    if (lead >= 0xF0 && lead <= 0xF4) {
-        if (len < 4 || !isContinuation(data[1]) || !isContinuation(data[2]) ||
-            !isContinuation(data[3])) {
-            return 0;
-        }
-        if (lead == 0xF0 && data[1] < 0x90) return 0;   // overlong
-        if (lead == 0xF4 && data[1] > 0x8F) return 0;   // > U+10FFFF
-        return 4;
-    }
-    return 0;
-}
 
 void appendByte(char* out, size_t cap, size_t& pos, uint8_t byte) {
     if (pos + 1 < cap) out[pos++] = static_cast<char>(byte);
@@ -96,7 +68,10 @@ void sanitizeText(const uint8_t* data, size_t len, char* out, size_t outCap) {
             ++i;
             continue;
         }
-        const size_t seq = utf8SequenceLen(data + i, len - i);
+        const size_t seq = utf8::sequenceLength(data + i, len - i);
+        // Keep a complete prefix, including room for the NUL terminator.
+        // Latin-1 fallback expands to two UTF-8 bytes.
+        if ((seq ? seq : 2) > outCap - 1 - pos) break;
         if (seq > 0) {
             for (size_t k = 0; k < seq; ++k) {
                 appendByte(out, outCap, pos, data[i + k]);
